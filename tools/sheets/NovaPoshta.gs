@@ -138,7 +138,8 @@ function npLoadNew_(sh, inMain) {
   const have = {};
   if (last > 1) sh.getRange(2, NP.C_TTN, last - 1, 1).getValues().forEach(r => { if (r[0]) have[String(r[0]).trim()] = true; });
 
-  const to = new Date(), from = new Date(Date.now() - NP.DAYS_NEW * 86400000);
+  // DateTimeTo у НП — до початку дня, тож беремо завтра, інакше сьогоднішні ТТН видно лише наступного дня
+  const to = new Date(Date.now() + 86400000), from = new Date(Date.now() - NP.DAYS_NEW * 86400000);
   const fmt = d => Utilities.formatDate(d, 'Europe/Kyiv', 'dd.MM.yyyy');
   const fresh = [];
   npKeys_().forEach(key => {
