@@ -19,7 +19,7 @@ const MON = {
   MAX_MSG: 15,              // не більше повідомлень за одну перевірку
   // загальні мінус-слова: не фара в зборі / не оригінал
   MINUS: ['lens only', 'replacement lens', 'headlight lens', 'lens cover', 'lens replacement', 'housing only', 'headlight housing', 'back housing', 'bulb', 'ballast', 'bracket', 'tab repair', 'repair kit', 'module only',
-          ' depo', ' tyc', 'aftermarket', 'replacement for', 'sticker', 'decal', ' tint', ' film', 'harness', 'pigtail',
+          ' depo', ' tyc', 'aftermarket', 'replacement for', 'sticker', 'decal', 'tint film', 'tint kit', ' film', 'harness', 'pigtail',
           'socket', 'screw', 'bolt kit', 'diecast', ' toy ', 'manual'],
 };
 
@@ -91,12 +91,15 @@ function monitorRun_() {
     });
     if (resp.getResponseCode() !== 200) { console.warn('Пошук «' + q + '»: ' + resp.getContentText().slice(0, 200)); return; }
     const items = JSON.parse(resp.getContentText()).items || [];
+    // рядки на блоки / скло / корпуси / маски — для них «не фара в зборі» не відсіюємо
+    const partsQ = rows.some(r => /блок|модул|скло|стекл|корпус|маск|lens|housing|module|ballast/i.test(r.name + ' ' + q));
 
     items.forEach(it => {
       if (!it.id || sent >= MON.MAX_MSG) return;
       const title = String(it.title);
       const tl = ' ' + title.toLowerCase() + ' ';
       if (MON.MINUS.some(w => tl.indexOf(w) >= 0)) return;
+      if (!partsQ && monitorJunk_(title)) return;          // дрібна деталь (кнопка, болт, кришка, датчик…), а не фара/ліхтар у зборі
       if (monitorAftermarket_(title, it.condition)) return; // аналог / Китай — не надсилаємо, лише OEM
       const total = Math.round((it.price + (it.ship || 0)) * 100) / 100;
 
@@ -165,6 +168,19 @@ function monitorWhich_(title, rows, dataNames) {
   return null;
 }
 
+// Дрібна деталь, а не фара / ліхтар / ДХВ у зборі. Перевірено 30.11.2026 на всіх 241 купленому лоті «Входящих»
+// (жоден лот з фарою не відсіюється) і на прикладах «мимо» від власника: болти, гайки, кнопки світла, кришки,
+// прокладки, «Headlamp Components-…» від дилерів, підрульовий перемикач, датчик сонця.
+const MON_JUNK = /\b(switch(es)?|sensors?|clock ?spring|u-?nuts?|nuts?|(?<!chevy )(?<!chevrolet )bolts?(?! ?e?uv\b)(?! ev\b)|screws?|gaskets?|seals?|caps?|clips?|retainers?|grommets?|components?|wiring|harness(es)?|connectors?|plugs?|pigtails?|computer|ecu|bulbs?|motors?|actuators?|level(l)?ing|adjusters?|cables?|relays?|fuses?|wiper|steering|dash(board)?|interior|dome|map light|reading light|mirror|door|puddle|washer|nozzle|camera|radar|sunload|knob|dimmer|gauge|cluster|brackets?|mounts?|covers?|vent|cleaner)\b/;
+const MON_LAMP = /head ?lights?|head ?lamps?|tail ?lights?|tail ?lamps?|\bdrl\b|daytime running|fog ?(light|lamp)s?|signal (light|lamp)|marker (light|lamp)|\blamps?\b|\blights?\b|\bfaro\b/;
+function monitorJunk_(title) {
+  const t = String(title).toLowerCase();
+  if (MON_JUNK.test(t)) return true;
+  // немає слова «фара/ліхтар/світло» — не фара; виняток — назва лише з парт-номера («PJ6B13E015BC»)
+  if (!MON_LAMP.test(t) && !(t.split(/\s+/).length <= 3 && /\b(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9-]{8,}\b/.test(t))) return true;
+  return false;
+}
+
 // однозначний збіг — та позиція; кілька варіантів — увімкнена з найбільшим лімітом, позначка «схоже»
 function monitorPick_(m, byName) {
   if (m.name) return byName[m.name] ? Object.assign({ maybe: false }, byName[m.name]) : null;
@@ -179,15 +195,18 @@ function monitorPick_(m, byName) {
 // Б/в і «на запчастини» майже завжди оригінал — їх пропускаємо, якщо в назві немає явних ознак аналога.
 const MON_AFTER_BRANDS = ['depo', 'tyc', 'spyder', 'anzo', 'morimoto', 'sockir', 'ecotric', 'partsam', 'labwork', 'kiwi master',
   'dna motoring', 'auto dynasty', 'eagle eye', 'k-metal', 'akkon', 'winjet', 'xtune', 'x-tune', 'alpha owls', 'oracle', 'recon',
-  'goodyear', 'garage-pro', 'garage pro', 'keystone', 'replacement', 'aftermarket', 'non-oem', 'non oem', 'oe style', 'oem style',
-  'oe-style', 'oem-style', 'capa', 'nsf certified', 'brand new pair', 'smoked', 'black housing', 'sequential', 'demon eye', 'halo'];
+  'goodyear', 'garage-pro', 'garage pro', 'keystone', 'aftermarket', 'non-oem', 'non oem', 'oe style', 'oem style',
+  'oe-style', 'oem-style', 'capa', 'nsf certified'];
+// слова стилю — у Китаю часто, але бувають і в назвах б/в оригіналу (Camry SE «smoke tint» купували) — лише без OEM
+const MON_AFTER_STYLE = ['replacement', 'brand new pair', 'smoked', 'black housing', 'sequential', 'demon eye', 'halo'];
 function monitorAftermarket_(title, condition) {
   const t = ' ' + String(title).toLowerCase().replace(/[^a-z0-9 \-]+/g, ' ') + ' ';
   const oem = /\b(oem|genuine|factory|original|oe)\b/.test(t) && !/\b(oem|oe)[\s-]style\b/.test(t);
-  if (/^\s*(for|fits|fit)\s/.test(t)) return true;                                  // «For 2022-2025 Mazda CX-5 …» — класика Китаю
+  if (/^\s*(for|fits|fit)\s/.test(t) && !/^\s*for\s+parts?\b/.test(t)) return true; // «For 2022-2025 Mazda CX-5 …» — класика Китаю; «For Parts» — б/в оригінал
   if (/\b(fits|compatible with|replaces|replace for)\b/.test(t) && !oem) return true;
   if (/\bpair\b.*\b(left|right|driver|passenger)\b.*\bnew\b/.test(t) && !oem) return true;
   if (MON_AFTER_BRANDS.some(b => t.indexOf(' ' + b + ' ') >= 0 || t.indexOf(' ' + b) >= 0 && b.length > 5)) return true;
+  if (!oem && MON_AFTER_STYLE.some(b => t.indexOf(' ' + b + ' ') >= 0)) return true; // «smoked», «halo»… — ознака Китаю лише без OEM у назві
   if (/^new\b/i.test(String(condition || '')) && !oem) return true;                 // новий без OEM у назві — найчастіше аналог
   return false;
 }
