@@ -112,7 +112,10 @@ def load_orders():
                         slug="pid-zamovlennia-" + slugify(name), price=0, pn="", type="Оригінал"))
     return out
 
-BRAND_NAV = " ".join(f'<a href="/fary/{re.sub(r"[^a-z0-9]+", "-", b.lower()).strip("-")}/">Фари {html.escape(b)}</a>' for b in sorted(MODELS))
+def _bnav(b):
+    cy = next((x for x in ALIASES["brands"].get(b, []) if re.search(r"[а-яіїє]", x)), "")
+    return f'<a href="/fary/{re.sub(r"[^a-z0-9]+", "-", b.lower()).strip("-")}/">Фари {html.escape(b)}{(" (" + html.escape(cy.capitalize()) + ")") if cy else ""}</a>'
+BRAND_NAV = " ".join(_bnav(b) for b in sorted(MODELS))
 
 
 def page(tpl_name, **kw):
@@ -410,6 +413,78 @@ def model_url(model_slug, base="/"):
     return f"{base}fary/{model_slug}/"
 
 
+LAT2CYR_BRAND = {}  # filled from aliases (first Cyrillic alias), used for footer names
+
+
+def _years_list(yrs):
+    m = re.match(r"(\d{4})\D+(\d{4})", yrs or "")
+    if m:
+        a, b = int(m.group(1)), int(m.group(2))
+        if 0 <= b - a <= 12: return [str(y) for y in range(a, b + 1)]
+    m = re.match(r"(\d{4})", yrs or "")
+    return [m.group(1)] if m else []
+
+
+def query_variants(brand, mname, yrs, lst, limit=200):
+    """How people actually type it: ukr/rus/eng/translit/slang, with kind, side, USA, years, part numbers.
+    Several groups merged round-robin so every kind of variant gets in under the limit."""
+    lat_b = [brand.lower()]
+    cyr_b = [a for a in ALIASES["brands"].get(brand, []) if re.search(r"[а-яіїє]", a)]
+    m_lat, m_cyr = [], []
+    if mname:
+        parts = [p.strip() for p in mname.split("/")]
+        m_lat = list(dict.fromkeys([p.lower() for p in parts] + [p.lower().replace("-", "") for p in parts] + [p.lower().replace("-", " ") for p in parts]))
+        for a in ALIASES["models"].get(brand + "|" + mname, []):
+            (m_cyr if re.search(r"[а-яіїє]", a) else m_lat).append(a)
+    main = m_lat[0] if m_lat else ""
+    kinds = sorted({x.get("kind") for x in lst if x.get("kind")}, key=lambda k: (k != "Фара", k)) or ["Фара"]
+    kw_ua = [ALIASES["kinds"].get(k, [k.lower()])[0] for k in kinds]
+    kw_all = [w for k in kinds for w in ALIASES["kinds"].get(k, [k.lower()])]
+    groups = []
+    # 1) brand+model in every script pairing
+    pairs = [(b, m) for b in cyr_b + lat_b for m in m_cyr + m_lat] if mname else [(b, "") for b in cyr_b + lat_b]
+    groups.append([f"{kw_ua[0]} {b} {m}".strip() for b, m in pairs])
+    # 2) kind words (ukr/rus/eng) with the main names
+    base = [f"{lat_b[0]} {main}".strip()] + ([f"{cyr_b[0]} {m_cyr[0]}"] if cyr_b and m_cyr else []) + ([m_cyr[0]] if m_cyr else []) + ([main] if main else [])
+    groups.append([f"{w} {n}" for n in base for w in kw_all])
+    # 3) sides (grammatically matched pairs)
+    sides = sorted({x.get("side") for x in lst if x.get("side") in ("Ліва", "Права")}) or ["Ліва", "Права"]
+    SIDE_PH = {"Ліва": ["ліва фара", "фара ліва", "левая фара", "фара левая", "левую фару", "фара водійська", "фара водительская"],
+               "Права": ["права фара", "фара права", "правая фара", "фара правая", "правую фару", "фара пасажирська", "фара пассажирская"]}
+    SIDE_EN = {"Ліва": ["headlight left", "left headlight", "headlight lh", "headlight driver side"],
+               "Права": ["headlight right", "right headlight", "headlight rh", "headlight passenger side"]}
+    groups.append([f"{ph} {n}" for s in sides for ph in SIDE_PH[s] for n in base[:2]] + [f"{base[0]} {ph}" for s in sides for ph in SIDE_EN[s]])
+    # 4) USA / original / used
+    groups.append([f"фара {n} {t}" for n in base[:3] for t in ("сша", "usa", "американка", "американская", "американська", "з америки", "из америки",
+                                                               "оригінал", "оригинал", "oem", "б/у", "бу", "вживана", "купити", "купить", "ціна", "цена")])
+    # 5) years
+    groups.append([f"фара {n} {y}" for y in _years_list(yrs) for n in base[:2]] + [f"{base[0]} {y} headlight" for y in _years_list(yrs)])
+    # 6) part numbers as typed
+    pnl = []
+    for x in lst:
+        for pn in [x.get("pn")] + list(x.get("pn_alt") or []):
+            if pn and len(pn) >= 5: pnl += [pn, re.sub(r"[^0-9A-Za-z]", "", pn), re.sub(r"[^0-9A-Za-z]", " ", pn).strip()]
+    groups.append(pnl)
+    out, seen = [], set()
+    its = [iter(dict.fromkeys(g)) for g in groups]
+    while its and len(out) < limit:
+        nxt = []
+        for it in its:
+            v = next(it, None)
+            if v is None: continue
+            nxt.append(it)
+            v = re.sub(r"\s+", " ", v).strip()
+            if v and v.lower() not in seen:
+                seen.add(v.lower()); out.append(v)
+        its = nxt
+    return out[:limit]
+
+
+def variants_block(title, phrases):
+    if not phrases: return ""
+    return (f'<details class="seo-q"><summary>{esc(title)}</summary><p class="muted small">' + esc(", ".join(phrases)) + "</p></details>")
+
+
 def build_hubs(items, orders, card, ocard):
     """SEO / catalog hub pages: /fary/<brand>/ and /fary/<brand-model>/ — every model from data/models.json,
     with all cards (in stock → soon → on order), part-number table and generated intro. Returns URLs for the sitemap."""
@@ -505,7 +580,7 @@ def build_hubs(items, orders, card, ocard):
                          jsonld=json.dumps(ld, ensure_ascii=False), crumbs_html=ch, eyebrow=f"{esc(b)} · оригінал США", h1=f"Фари {esc(full)} {esc(yrs)} (США)",
                          intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(lst), req_part=esc(f"Фара {full}"), cta=contact_buttons("listing", part=f"Фара {full}"),
                          models_block="", sections=sections(lst) or '<p class="muted">Зараз немає на складі — напишіть, привеземо під замовлення.</p>',
-                         pn_block=pn_table(lst), more=more)
+                         pn_block=pn_table(lst), more=more + variants_block(f"Як ще шукають фари {full}", query_variants(b, mname, yrs, lst)))
             (OUT / "fary" / sl).mkdir(parents=True, exist_ok=True)
             (OUT / "fary" / sl / "index.html").write_text(html_, encoding="utf-8")
             urls.append(f"{site}/fary/{sl}/")
@@ -533,7 +608,8 @@ def build_hubs(items, orders, card, ocard):
                      canonical=f"{site}/fary/{bslug(b)}/", og_image=site + "/assets/og.png?v=2", jsonld=json.dumps(ld, ensure_ascii=False),
                      crumbs_html=ch, eyebrow="Оригінал США", h1=f"Фари {esc(b)} (США)", intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(allx),
                      req_part=esc(f"Фара {b}"), cta=contact_buttons("listing", part=f"Фара {b}"),
-                     models_block=f'<h2>Моделі</h2><div class="chips chips-wrap">{chips}</div>', sections=sec, pn_block="",
+                     models_block=f'<h2>Моделі</h2><div class="chips chips-wrap">{chips}</div>', sections=sec,
+                     pn_block=variants_block(f"Як ще шукають фари {b}", query_variants(b, "", "", allx, 60) + [f"фара {a2} {m2.lower()}" for a2 in ([b.lower()] + ALIASES["brands"].get(b, []))[:3] for m2, _, _, _ in mods]),
                      more='<p><a href="/#catalog">Увесь каталог →</a></p>')
         (OUT / "fary" / bslug(b)).mkdir(parents=True, exist_ok=True)
         (OUT / "fary" / bslug(b) / "index.html").write_text(html_, encoding="utf-8")

@@ -310,3 +310,6 @@ a.chip{text-decoration:none;display:inline-block}
 .tbl-wrap{overflow-x:auto}
 .pn-table td,.pn-table th{white-space:nowrap}
 .brand-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.seo-q{margin:24px 0 0;border-top:1px solid var(--line);padding-top:12px}
+.seo-q summary{cursor:pointer;color:var(--muted);font-size:.88rem}
+.seo-q p{margin:.6em 0 0;line-height:1.7}
