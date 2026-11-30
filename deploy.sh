@@ -28,7 +28,11 @@ RATE_NOW=$(cat "$WWW/rate.json" 2>/dev/null | sed -n 's/.*"rate":\([0-9.]*\).*/\
 
 if [ -n "$NEED" ]; then
   rm -f "$DATA/publish" "$DATA/dirty"
-  AB_OUT="$BUILD" AB_DB="$DATA/products.sqlite" AB_STOCK="$DATA/stock.json" AB_RATE="$WWW/rate.json" python3 "$REPO/build.py" > "$DATA/build.log" 2>&1
+  if ! AB_OUT="$BUILD" AB_DB="$DATA/products.sqlite" AB_STOCK="$DATA/stock.json" AB_RATE="$WWW/rate.json" python3 "$REPO/build.py" > "$DATA/build.log" 2>&1; then
+    echo "$(date '+%F %T') BUILD FAILED:$NEED | $(tail -1 "$DATA/build.log")" >> "$HOME/deploy.log"
+    touch "$DATA/publish"   # retry on the next run
+    exit 1
+  fi
   [ -n "$RATE_NOW" ] && echo "$RATE_NOW" > "$DATA/built_rate"
   rsync -a --delete --exclude '/.htaccess' --exclude '/.well-known' --exclude '/rate.json' --exclude '/media' "$BUILD/" "$WWW/"
   echo "$(date '+%F %T') built+deployed:$NEED | $(tail -1 "$DATA/build.log")" >> "$HOME/deploy.log"
