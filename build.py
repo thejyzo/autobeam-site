@@ -546,7 +546,7 @@ def build_hubs(items, orders, card, ocard):
         for st, title in (("in", "В наявності"), ("soon", "Незабаром у наявності"), ("order", "Під замовлення зі США")):
             grp = [x for x in lst if st_of(x) == st]
             if not grp: continue
-            cards_ = "\n".join(ocard(x, "/") if x.get("order") else card(x, "/") for x in grp)
+            cards_ = "\n".join(ocard(x, "/") if x.get("order") or not x.get("photos") else card(x, "/") for x in grp)
             out.append(f'<h2>{title} <span class="muted">({len(grp)})</span></h2><div class="grid">{cards_}</div>')
         return "\n".join(out)
 
@@ -620,7 +620,7 @@ def build_hubs(items, orders, card, ocard):
         ld = {"@context": "https://schema.org", "@graph": [ld_bc, {"@type": "ItemList", "name": f"Фари {b} (США)",
               "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": f"{site}/fary/{sl}/"} for n, (_, sl, _, _) in enumerate(mods)]}]}
         instock = [x for x in allx if st_of(x) == "in"]
-        sec = (f'<h2>В наявності <span class="muted">({len(instock)})</span></h2><div class="grid">' + "\n".join(card(x, "/") for x in instock) + "</div>") if instock else ""
+        sec = (f'<h2>В наявності <span class="muted">({len(instock)})</span></h2><div class="grid">' + "\n".join(ocard(x, "/") if x.get("order") or not x.get("photos") else card(x, "/") for x in instock) + "</div>") if instock else ""
         html_ = page("listing.html", base="/", title=esc(f"Фари {b} США — оригінал, в наявності та під замовлення | AutoBeam"),
                      description=esc(f"Оригінальні фари {b} (США): {names}. " + (f"{c_in} в наявності. " if c_in else "") + "Підбір за VIN, гарантія 14 днів, доставка по Україні."),
                      canonical=f"{site}/fary/{bslug(b)}/", og_image=site + "/assets/og.png?v=2", jsonld=json.dumps(ld, ensure_ascii=False),
