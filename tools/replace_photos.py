@@ -76,7 +76,7 @@ def main():
     con.commit()
     (Path(DB).parent / "publish").touch()
     print("Готово: {} — {} нових фото, старі збережено в {}".format(cid, len(pics), bdir))
-    print("Далі: sh ~/autobeam_repo/deploy.sh && php ~/autobeam_repo/tools/olx_publish.php {}".format(cid))
+    print("Далі: sh ~/autobeam_repo/deploy.sh force && php ~/autobeam_repo/tools/olx_publish.php {}".format(npn(old.get("pn")) or cid))
 
 
 main()

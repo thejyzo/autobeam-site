@@ -20,13 +20,21 @@ $pdo = new PDO('sqlite:' . "$home/autobeam_data/products.sqlite");
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $cards = [];
 foreach ($pdo->query('SELECT data FROM products') as $r) { $p = json_decode($r['data'], true); if ($p) $cards[] = $p; }
-$m = array_values(array_filter($cards, function ($p) use ($arg) {
-  return strcasecmp($p['id'] ?? '', $arg) === 0 || trim($p['key'] ?? '') === trim($arg);
+// картку можна вказати AB-номером, позицією DATA або парт-номером (дефіси/пробіли не важливі) —
+// парт-номер надійніший: AB-номери на сервері й у копії репозиторію можуть розходитися
+$npn = function ($x) { $x = preg_replace('/[^0-9A-Z]/', '', strtoupper((string) $x)); return preg_match('/^P\d{8}/', $x) ? substr($x, 1) : $x; };
+$m = array_values(array_filter($cards, function ($p) use ($arg, $npn) {
+  if (strcasecmp($p['id'] ?? '', $arg) === 0 || trim($p['key'] ?? '') === trim($arg)) return true;
+  $a = $npn($arg);
+  if (strlen($a) < 6) return false;
+  foreach (array_merge([$p['pn'] ?? ''], $p['pn_alt'] ?? []) as $x) if ($npn($x) === $a) return true;
+  return false;
 }));
 if (preg_match('/^AB-/i', $arg) === 0) $m = array_values(array_filter($m, function ($p) { return !empty($p['photos']) && empty($p['archived']); }));
 if (count($m) !== 1) exit(count($m) ? "Під «{$arg}» кілька карток: " . implode(', ', array_column($m, 'id')) . " — вкажіть AB-номер.\n" : "Картку «{$arg}» не знайдено.\n");
 $p = $m[0];
 $id = $p['id'];
+echo "Картка $id: " . ($p['key'] ?? '') . ' · ' . ($p['pn'] ?? '') . ' · OLX ' . (($p['olx_id'] ?? '') ?: '—') . "\n";
 
 // ---- перевірки картки
 $err = [];
