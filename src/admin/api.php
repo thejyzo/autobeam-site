@@ -37,7 +37,7 @@ switch ($act) {
     $stock = stock_map();
     $rows = [];
     foreach (all_products() as $p) {
-      $s = $stock[$p['key'] ?? ''] ?? null;
+      $s = stock_for($stock, $p['key'] ?? '');
       $rows[] = [
         'id' => $p['id'], 'key' => $p['key'] ?? '', 'kind' => $p['kind'] ?? '', 'brand' => $p['brand'] ?? '', 'model' => $p['model'] ?? '',
         'years' => $p['years'] ?? '', 'side' => $p['side'] ?? '', 'trim' => $p['trim'] ?? '', 'title' => $p['title'] ?? '',
@@ -52,7 +52,7 @@ switch ($act) {
 
   case 'get':
     $p = get_product($in['id'] ?? '');
-    $p ? json_out(['ok' => true, 'p' => $p, 'stock' => stock_map()[$p['key'] ?? ''] ?? null]) : json_out(['ok' => false, 'error' => 'not found'], 404);
+    $p ? json_out(['ok' => true, 'p' => $p, 'stock' => stock_for(stock_map(), $p['key'] ?? '')]) : json_out(['ok' => false, 'error' => 'not found'], 404);
 
   case 'save':
     $id = $in['p']['id'] ?? '';

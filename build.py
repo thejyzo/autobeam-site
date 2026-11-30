@@ -209,6 +209,21 @@ def gender_name(it):
     return n
 
 
+def nkey(k):
+    """Accounting names are matched loosely: double spaces, "_" and case do not matter (owner types them by hand)."""
+    return re.sub(r"\s+", " ", (k or "").replace("_", " ")).strip().lower()
+
+def pair_key(k):
+    """'X LH' / 'X RH' -> 'x lh + rh' (the same headlight bought as a pair)."""
+    k = nkey(k)
+    return re.sub(r"\b(lh|rh)\b(?!.*\b(lh|rh)\b)", "lh + rh", k, count=1) if re.search(r"\b(lh|rh)\b", k) and "lh + rh" not in k else ""
+
+def side_stock(stock, k):
+    """Stock of one side: single-side rows + rows where the pair is still complete (1 pair = 1 left + 1 right)."""
+    rows = [stock.get(nkey(k)), stock.get(pair_key(k))]
+    rows = [r for r in rows if r]
+    return [sum(int(r[i]) for r in rows) for i in range(3)] if rows else None
+
 def split_pairs(items, stock, seen):
     """Site shows single-side cards only (owner, 19.11). A pair card is replaced by its left/right singles:
     an existing single card with that side's number is used; otherwise a card is generated from the pair
@@ -246,12 +261,12 @@ def split_pairs(items, stock, seen):
             slug = slugify(v["name"])
             if slug in seen: slug += "-" + v["id"].lower()
             seen.add(slug); v["slug"] = slug
-            k = it.get("key") or ""
-            sk = re.sub(r"\bRH\b", "LH", k.replace("LH + RH", "LH")) if sd == "L" else re.sub(r"\bLH\b", "RH", k.replace("LH + RH", "RH"))
-            if stock and sk in stock and not it.get("status_manual_set"):
-                q = stock[sk]
-                v["st"] = "in" if int(q[0]) > 0 else ("soon" if int(q[1]) + int(q[2]) > 0 else it["st"])
-                v["qty"] = int(q[0])
+            k = nkey(it.get("key"))
+            sk = re.sub(r"\brh\b", "lh", k.replace("lh + rh", "lh")) if sd == "L" else re.sub(r"\blh\b", "rh", k.replace("lh + rh", "rh"))
+            q = side_stock(stock, sk) if stock else None
+            if not it.get("status_manual_set"):
+                v["st"] = ("in" if q[0] > 0 else "soon" if q[1] + q[2] > 0 else "order") if q else ("order" if stock else it["st"])
+                v["qty"] = q[0] if q else 0
             v["pair_of"] = it["id"]
             out.append(v); target = target or v
             PAIR_REPORT.append(f'{it["id"]} {label.lower()}: створено {v["id"]} ({v["pn"]})')
@@ -268,21 +283,24 @@ def load_db():
     else:
         rows = json.loads((ROOT / "data" / "products.json").read_text(encoding="utf-8"))
     sf = Path(os.environ.get("AB_STOCK", Path.home() / "autobeam_data/stock.json"))
-    stock = json.loads(sf.read_text(encoding="utf-8")) if sf.exists() else {}
+    raw = json.loads(sf.read_text(encoding="utf-8")) if sf.exists() else {}
+    stock = {}
+    for k, v in raw.items():   # same name typed with different spaces -> one position
+        o = stock.setdefault(nkey(k), [0, 0, 0])
+        for i in range(3): o[i] += int(v[i])
     SIDE_TXT = {"Ліва": "ліва", "Права": "права", "Пара (ліва + права)": "ліва / права", "Центральна": "центральна"}
     items, seen = [], set()
     for p in rows:
         if p.get("archived") or not p.get("show") or p.get("status_manual") == "Приховати": continue
         if not p.get("brand"): continue
         sm = p.get("status_manual") or ""
-        s = stock.get(p.get("key") or "")
+        s = side_stock(stock, p.get("key")) if p.get("key") else None
         if (p.get("side") or "").startswith("Пара") and stock and p.get("key"):
             # pair card: in stock if at least one side is (owner, 19.11) — DATA may hold "X LH + RH", "X LH", "X RH"
-            k = p["key"]
-            ks = {k, k.replace("LH + RH", "LH"), k.replace("LH + RH", "RH"), re.sub(r"\bLH\b", "RH", k), re.sub(r"\bRH\b", "LH", k)}
+            k = nkey(p["key"])
+            ks = {k, k.replace("lh + rh", "lh"), k.replace("lh + rh", "rh"), re.sub(r"\blh\b", "rh", k), re.sub(r"\brh\b", "lh", k)}
             hits = [stock[x] for x in ks if x in stock]
-            if hits:
-                s = [sum(int(h[i]) for h in hits) for i in range(3)]
+            s = [sum(int(h[i]) for h in hits) for i in range(3)] if hits else None
         if sm: st = {"В наявності": "in", "Незабаром у наявності": "soon"}.get(sm, "order")
         elif not stock: st = "in" if p.get("olx_active") else "order"          # stock feed not connected yet
         elif s and int(s[0]) > 0: st = "in"

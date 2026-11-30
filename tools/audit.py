@@ -25,6 +25,9 @@ def pn_side(pn):
         if re.search(rx, p): return sd
     return ""
 
+def skey(k):
+    return re.sub(r"\s+", " ", (k or "").replace("_", " ")).strip().lower()
+
 def key_side(k):
     if re.search(r"LH\s*\+\s*RH", k): return "P"
     if re.search(r"\bLH\b", k): return "L"
@@ -34,7 +37,9 @@ def key_side(k):
 def main():
     con = sqlite3.connect(str(DB))
     P = [json.loads(r[0]) for r in con.execute("SELECT data FROM products ORDER BY id")]
-    stock = json.loads(STOCK.read_text(encoding="utf-8")) if STOCK.exists() else {}
+    stock = {}
+    for k, v in (json.loads(STOCK.read_text(encoding="utf-8")) if STOCK.exists() else {}).items():
+        o = stock.setdefault(skey(k), [0, 0, 0]); o[0] += v[0]; o[1] += v[1]; o[2] += v[2]
     keys = json.loads(KEYS.read_text(encoding="utf-8")) if KEYS.exists() else []
     live = [p for p in P if not p.get("archived")]
     issues = collections.OrderedDict((k, []) for k in [
@@ -89,13 +94,13 @@ def main():
         if prob: issues["side_conflict"].append({"id": p["id"], "key": p.get("key"), "title": p.get("title"), "pn": p.get("pn"), "why": "; ".join(prob)})
 
     # 6. card bound to a name that is neither in DATA nor in the accounting
-    kset = set(keys)
+    kset = set(skey(k) for k in keys)
     for p in live:
-        if p.get("key") and p["key"] not in kset and p["key"] not in stock:
+        if p.get("key") and skey(p["key"]) not in kset and skey(p["key"]) not in stock:
             issues["key_not_in_data"].append({"id": p["id"], "key": p["key"]})
 
     # 7. accounting has goods on hand/on the way that no card points to
-    used = set(p.get("key") for p in live)
+    used = set(skey(p.get("key")) for p in live)
     junk = re.compile(r"запчаст|Максим|Ray-Ban|Levis|Royal|Суппорт|Блок|Федя|Grille|^\w{8,14}$", re.I)
     for name, s in stock.items():
         if name not in used and (s[0] + s[1] + s[2]) > 0 and not junk.search(name):
@@ -103,7 +108,7 @@ def main():
 
     # 8-10. in stock / soon but the card is not sellable
     for p in live:
-        s = stock.get(p.get("key") or "")
+        s = stock.get(skey(p.get("key")))
         if not s or not p.get("show") or (s[0] + s[1] + s[2]) == 0: continue
         cards = [q for q in live if q.get("key") == p.get("key")]
         if not any(q.get("photos") for q in cards) and p is cards[0]: issues["instock_no_photos"].append({"id": p["id"], "key": p["key"], "stock": s[:3]})
@@ -112,7 +117,7 @@ def main():
 
     for p in live:
         if p.get("olx_id") and not p.get("olx_active"):
-            s = stock.get(p.get("key") or "") or [0, 0, 0]
+            s = stock.get(skey(p.get("key"))) or [0, 0, 0]
             others = [q["id"] for q in live if q.get("key") == p.get("key") and q.get("olx_active") and q["id"] != p["id"]]
             issues["inactive_olx"].append({"id": p["id"], "key": p.get("key"), "title": p.get("title"), "pn": p.get("pn"), "stock": s[:3], "active_same_pos": others})
         if not p.get("key"): issues["no_key"].append({"id": p["id"], "title": p.get("title")})

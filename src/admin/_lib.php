@@ -86,9 +86,28 @@ function next_id() {
   return sprintf('AB-%04d', $max + 1);
 }
 
-function stock_map() {               // name in accounting -> [sklad, remont, road, sold, total]
+function skey($k) {                  // accounting names match loosely: spaces, "_" and case do not matter
+  return mb_strtolower(trim(preg_replace('/\s+/u', ' ', str_replace('_', ' ', (string) $k))), 'UTF-8');
+}
+function stock_map() {               // normalized name in accounting -> [sklad, remont, road, ...]; a complete pair ("X LH + RH") counts for both sides
   $f = DATA . '/stock.json';
-  return is_file($f) ? (json_decode(file_get_contents($f), true) ?: []) : [];
+  $raw = is_file($f) ? (json_decode(file_get_contents($f), true) ?: []) : [];
+  $m = [];
+  foreach ($raw as $k => $v) { $k = skey($k); if (!isset($m[$k])) $m[$k] = [0, 0, 0, 0]; for ($i = 0; $i < 3; $i++) $m[$k][$i] += (int) ($v[$i] ?? 0); }
+  return $m;
+}
+function stock_for($stock, $key) {   // stock of a card: its own row + the complete-pair row of the same headlight
+  $k = skey($key); if ($k === '') return null;
+  $rows = [];
+  if (isset($stock[$k])) $rows[] = $stock[$k];
+  if (strpos($k, 'lh + rh') === false && preg_match('/\b(lh|rh)\b/u', $k)) {
+    $pk = preg_replace('/\b(lh|rh)\b(?!.*\b(lh|rh)\b)/u', 'lh + rh', $k, 1);
+    if (isset($stock[$pk])) $rows[] = $stock[$pk];
+  }
+  if (!$rows) return null;
+  $o = [0, 0, 0, 0];
+  foreach ($rows as $r) for ($i = 0; $i < 3; $i++) $o[$i] += (int) $r[$i];
+  return $o;
 }
 
 function json_out($x, $code = 200) {

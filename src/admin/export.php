@@ -20,7 +20,7 @@ foreach (all_products() as $p) {
   $pc = $p['olx_category'] ?: ($KCAT[$p['kind'] ?? ''] ?? '');
   if ($only !== '' && ($p['id'] ?? '') !== $only) continue;
   if ($only === '' && $pc !== $cat) continue;
-  $s = $stock[$p['key'] ?? ''] ?? null;
+  $s = stock_for($stock, $p['key'] ?? '');
   $avail = $s ? ($s[0] + $s[1] + $s[2] > 0) : !empty($p['olx_active']);
   if ($only === '' && $mode === 'active' && !(!empty($p['olx_id']) && !empty($p['olx_active']))) continue;
   if ($only === '' && $mode === 'new' && !($avail && empty($p['olx_id']))) continue;
