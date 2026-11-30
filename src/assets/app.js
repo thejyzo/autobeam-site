@@ -77,6 +77,7 @@
     gIdx = (i + gThumbs.length) % gThumbs.length;
     var src = gThumbs[gIdx].dataset.src;
     document.getElementById('gmain').src = src;
+    var gb = document.getElementById('gbg'); if (gb) gb.style.backgroundImage = "url('" + src + "')";
     var lb = document.getElementById('glb-img'); if (lb) lb.src = src;
     gThumbs.forEach(function (x, n) { x.classList.toggle('active', n === gIdx); });
     var row = gThumbs[gIdx].parentNode, t = gThumbs[gIdx];
