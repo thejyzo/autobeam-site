@@ -112,13 +112,16 @@ def load_orders():
                         slug="pid-zamovlennia-" + slugify(name), price=0, pn="", type="Оригінал"))
     return out
 
+BRAND_NAV = " ".join(f'<a href="/fary/{re.sub(r"[^a-z0-9]+", "-", b.lower()).strip("-")}/">Фари {html.escape(b)}</a>' for b in sorted(MODELS))
+
+
 def page(tpl_name, **kw):
     tpl = (SRC / tpl_name).read_text(encoding="utf-8")
     shell = (SRC / "_shell.html").read_text(encoding="utf-8")
     body = tpl
     for k, v in kw.items():
         body = body.replace("{{" + k + "}}", str(v))
-    out = shell.replace("{{body}}", body)
+    out = shell.replace("{{body}}", body).replace("{{brand_nav}}", BRAND_NAV)
     for a in ("style.css", "app.js", "config.js", "catalog.js"):
         out = out.replace(f"assets/{a}\"", f"assets/{a}?v={VER}\"")
     for k, v in {**CFG, **kw}.items():
@@ -399,6 +402,145 @@ def write_feeds(all_items):
         f'<title>AutoBeam</title><link>{CFG["site_url"]}</link><description>Оригінальні фари зі США</description>\n'
         + "\n".join(rows) + "\n</channel></rss>\n", encoding="utf-8")
 
+def bslug(brand):
+    return re.sub(r"[^a-z0-9]+", "-", brand.lower()).strip("-")
+
+
+def model_url(model_slug, base="/"):
+    return f"{base}fary/{model_slug}/"
+
+
+def build_hubs(items, orders, card, ocard):
+    """SEO / catalog hub pages: /fary/<brand>/ and /fary/<brand-model>/ — every model from data/models.json,
+    with all cards (in stock → soon → on order), part-number table and generated intro. Returns URLs for the sitemap."""
+    site = CFG["site_url"]
+    urls = []
+    by_model = collections.defaultdict(list)
+    for it in items + orders:
+        by_model[it.get("model")].append(it)
+    order_rank = {"in": 0, "soon": 1, "order": 2}
+
+    def st_of(x): return x.get("st") or ("order" if x.get("order") else "in")
+
+    def crumbs(parts):
+        html_ = " / ".join(f'<a href="{u}">{esc(t)}</a>' if u else f"<span>{esc(t)}</span>" for t, u in parts)
+        ld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": n + 1, "name": t, **({"item": site + u} if u else {})} for n, (t, u) in enumerate(parts)]}
+        return html_, ld
+
+    def lights(lst):
+        seen = []
+        for x in lst:
+            l = (x.get("light") or "").strip()
+            if l and l != "—" and l.lower() not in (s.lower() for s in seen): seen.append(l)
+        return seen
+
+    def pn_table(lst):
+        rows = []
+        for x in sorted(lst, key=lambda x: (order_rank[st_of(x)], x.get("years") or "", x.get("sl") or x.get("side") or "")):
+            if not x.get("pn"): continue
+            alt = [a for a in (x.get("pn_alt") or []) if a and a != x["pn"]][:3]
+            rows.append(f'<tr><td><a href="/fary/{x["slug"]}.html">{esc(x["pn"])}</a>{("<br><small class=muted>" + esc(", ".join(alt)) + "</small>") if alt else ""}</td>'
+                        f'<td>{esc(x.get("sl") or x.get("side") or "")}</td><td>{esc(x.get("light") or "")}</td><td>{esc(x.get("years") or "")}</td>'
+                        f'<td>{ST_LABEL[st_of(x)]}</td></tr>')
+        if not rows: return ""
+        return ('<h2>Парт-номери</h2><p class="muted small">Номер на етикетці корпусу фари — найточніший спосіб підбору. Не знайшли свій — напишіть нам, перевіримо за VIN.</p>'
+                '<div class="tbl-wrap"><table class="specs pn-table"><tr><th>Парт-номер</th><th>Сторона</th><th>Виконання</th><th>Роки</th><th>Наявність</th></tr>'
+                + "".join(rows) + "</table></div>")
+
+    def sections(lst):
+        out = []
+        for st, title in (("in", "В наявності"), ("soon", "Незабаром у наявності"), ("order", "Під замовлення зі США")):
+            grp = [x for x in lst if st_of(x) == st]
+            if not grp: continue
+            cards_ = "\n".join(ocard(x, "/") if x.get("order") else card(x, "/") for x in grp)
+            out.append(f'<h2>{title} <span class="muted">({len(grp)})</span></h2><div class="grid">{cards_}</div>')
+        return "\n".join(out)
+
+    def stats(lst):
+        c = collections.Counter(st_of(x) for x in lst)
+        parts = [f'<span class="badge badge-{k}">{ST_LABEL[k]}: {c[k]}</span>' for k in ("in", "soon", "order") if c[k]]
+        return " ".join(parts)
+
+    def aka(brand, mname=None):
+        a = list(ALIASES["brands"].get(brand, []))
+        if mname: a += ALIASES["models"].get(brand + "|" + mname, [])
+        return a
+
+    # ---- model pages
+    brand_models = collections.defaultdict(list)
+    for b in sorted(MODELS):
+        for mname, rx, yrs in MODELS[b]:
+            sl = mslug(b, mname)
+            lst = sorted(by_model.get(sl, []), key=lambda x: (order_rank[st_of(x)], x.get("years") or ""))
+            brand_models[b].append((mname, sl, yrs, lst))
+            full = f"{b} {mname}"
+            c_in = sum(st_of(x) == "in" for x in lst)
+            lt = lights(lst)
+            sides = sorted({(x.get("sl") or x.get("side") or "").lower() for x in lst if x.get("sl") or x.get("side")})
+            pns = [x["pn"] for x in lst if x.get("pn")]
+            intro = [f"Оригінальні фари {esc(full)} {esc(yrs)} американської версії (США) — б/в у робочому стані та після ремонту, з перевіркою перед відправкою."]
+            if lst:
+                intro.append(("Зараз <b>в наявності " + str(c_in) + " шт.</b>" if c_in else "Зараз в наявності немає — привеземо під замовлення зі США (~3 тижні)") +
+                             (f"; варіанти: {esc(', '.join(lt))}" if lt else "") + (f"; сторони: {esc(', '.join(s for s in sides if s))}" if sides else "") + ".")
+            else:
+                intro.append("Привеземо під замовлення зі США: підберемо за VIN або парт-номером і назвемо ціну та термін (зазвичай ~3 тижні).")
+            if any(x.get("type") == "Аналог" for x in lst):
+                intro.append("Є також нові аналоги — вони чітко позначені «аналог» у назві й не видаються за оригінал.")
+            intro.append("Гарантія 14 днів з моменту отримання на перевірку працездатності, відправка Новою поштою по всій Україні, працюємо офіційно (ФОП).")
+            al = aka(b, mname)
+            if al: intro.append(f'<span class="muted small">Також шукають як: {esc(", ".join(dict.fromkeys(al + [full.lower()])))}.</span>')
+            parts = [("Головна", "/"), ("Каталог", "/#catalog"), (b, f"/fary/{bslug(b)}/"), (mname, None)]
+            ch, ld_bc = crumbs(parts)
+            ld = {"@context": "https://schema.org", "@graph": [ld_bc, {"@type": "ItemList", "name": f"Фари {full} (США)", "numberOfItems": len(lst),
+                  "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": f"{site}/fary/{x['slug']}.html"} for n, x in enumerate(lst[:50])]}]}
+            title = f"Фари {full} {yrs} США — оригінал" + (", в наявності" if c_in else ", під замовлення") + " | AutoBeam"
+            desc = (f"Оригінальні фари {full} {yrs} (США): " + (f"{c_in} в наявності, " if c_in else "") + (f"{', '.join(lt[:3])}. " if lt else "") +
+                    (f"Парт-номери {', '.join(pns[:3])}. " if pns else "") + "Підбір за VIN, гарантія 14 днів, доставка по Україні.")
+            siblings = [f'<a class="chip" href="/fary/{s2}/">{esc(m2)}</a>' for m2, s2, _ in [(m, mslug(b, m), y) for m, r, y in MODELS[b]] if s2 != sl]
+            more = (f'<h2>Інші моделі {esc(b)}</h2><div class="chips chips-wrap">{"".join(siblings)}</div>' if siblings else "") + \
+                   f'<p><a href="/fary/{bslug(b)}/">Усі фари {esc(b)} →</a> · <a href="/#catalog">Увесь каталог →</a></p>'
+            html_ = page("listing.html", base="/", title=esc(title), description=esc(desc), canonical=f"{site}/fary/{sl}/",
+                         og_image=(aimg(next((x["photos"][0] for x in lst if x.get("photos")), "")) if any(x.get("photos") for x in lst) else site + "/assets/og.png?v=2"),
+                         jsonld=json.dumps(ld, ensure_ascii=False), crumbs_html=ch, eyebrow=f"{esc(b)} · оригінал США", h1=f"Фари {esc(full)} {esc(yrs)} (США)",
+                         intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(lst), req_part=esc(f"Фара {full}"), cta=contact_buttons("listing", part=f"Фара {full}"),
+                         models_block="", sections=sections(lst) or '<p class="muted">Зараз немає на складі — напишіть, привеземо під замовлення.</p>',
+                         pn_block=pn_table(lst), more=more)
+            (OUT / "fary" / sl).mkdir(parents=True, exist_ok=True)
+            (OUT / "fary" / sl / "index.html").write_text(html_, encoding="utf-8")
+            urls.append(f"{site}/fary/{sl}/")
+
+    # ---- brand pages
+    for b, mods in brand_models.items():
+        allx = [x for _, _, _, lst in mods for x in lst]
+        c_in = sum(st_of(x) == "in" for x in allx)
+        chips = "".join(f'<a class="chip" href="/fary/{sl}/">{esc(m)} <span>{yrs}{(" · " + str(sum(st_of(x) == "in" for x in lst)) + " в наявн.") if any(st_of(x) == "in" for x in lst) else ""}</span></a>'
+                        for m, sl, yrs, lst in mods)
+        names = ", ".join(m for m, _, _, _ in mods)
+        intro = [f"Оригінальні фари {esc(b)} американської версії (США): {esc(names)}.",
+                 (f"Зараз <b>в наявності {c_in} шт.</b>, решту привеземо під замовлення зі США (~3 тижні)." if c_in else "Привеземо під замовлення зі США (~3 тижні)."),
+                 "Підбір за VIN або парт-номером, гарантія 14 днів на перевірку працездатності, доставка Новою поштою по Україні."]
+        al = aka(b)
+        if al: intro.append(f'<span class="muted small">Також шукають як: {esc(", ".join(al))}.</span>')
+        parts = [("Головна", "/"), ("Каталог", "/#catalog"), (b, None)]
+        ch, ld_bc = crumbs(parts)
+        ld = {"@context": "https://schema.org", "@graph": [ld_bc, {"@type": "ItemList", "name": f"Фари {b} (США)",
+              "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": f"{site}/fary/{sl}/"} for n, (_, sl, _, _) in enumerate(mods)]}]}
+        instock = [x for x in allx if st_of(x) == "in"]
+        sec = (f'<h2>В наявності <span class="muted">({len(instock)})</span></h2><div class="grid">' + "\n".join(card(x, "/") for x in instock) + "</div>") if instock else ""
+        html_ = page("listing.html", base="/", title=esc(f"Фари {b} США — оригінал, в наявності та під замовлення | AutoBeam"),
+                     description=esc(f"Оригінальні фари {b} (США): {names}. " + (f"{c_in} в наявності. " if c_in else "") + "Підбір за VIN, гарантія 14 днів, доставка по Україні."),
+                     canonical=f"{site}/fary/{bslug(b)}/", og_image=site + "/assets/og.png?v=2", jsonld=json.dumps(ld, ensure_ascii=False),
+                     crumbs_html=ch, eyebrow="Оригінал США", h1=f"Фари {esc(b)} (США)", intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(allx),
+                     req_part=esc(f"Фара {b}"), cta=contact_buttons("listing", part=f"Фара {b}"),
+                     models_block=f'<h2>Моделі</h2><div class="chips chips-wrap">{chips}</div>', sections=sec, pn_block="",
+                     more='<p><a href="/#catalog">Увесь каталог →</a></p>')
+        (OUT / "fary" / bslug(b)).mkdir(parents=True, exist_ok=True)
+        (OUT / "fary" / bslug(b) / "index.html").write_text(html_, encoding="utf-8")
+        urls.insert(0, f"{site}/fary/{bslug(b)}/")
+    return urls
+
+
 def main():
     items, orders, have_stock = load_db()
     for o in orders: o["order"] = 1
@@ -458,7 +600,7 @@ def main():
 
     # site name in Google results ("AutoBeam" instead of the bare domain): WebSite markup on the home page only
     ld_home = json.dumps({"@context": "https://schema.org", "@graph": [
-        {"@type": "WebSite", "@id": CFG["site_url"] + "/#website", "name": "AutoBeam", "alternateName": ["Auto Beam"],
+        {"@type": "WebSite", "@id": CFG["site_url"] + "/#website", "name": "AutoBeam", "alternateName": ["Auto Beam", "Автобім", "Автобим"],
          "url": CFG["site_url"] + "/", "inLanguage": "uk"},
         {"@type": "AutoPartsStore", "@id": CFG["site_url"] + "/#store", "name": "AutoBeam", "url": CFG["site_url"] + "/",
          "logo": CFG["site_url"] + "/assets/icon-512.png", "image": CFG["site_url"] + "/assets/og.png?v=2",
@@ -511,6 +653,8 @@ def main():
                  related="\n".join(card(r, "../") for r in rel) or '<p class="muted">Зараз немає — привеземо під замовлення.</p>')
         (OUT / "fary" / f"{o['slug']}.html").write_text(p, encoding="utf-8")
 
+    hub_urls = build_hubs(items, orders, card, ocard)
+
     # Service pages (delivery, warranty, contacts, privacy)
     fop = CFG.get("fop_name", "")
     seller_html = f'<p><b>Продавець:</b> ФОП {esc(fop)}</p>' if fop else ""
@@ -537,7 +681,7 @@ def main():
         (rp / "pairs_report.txt").write_text("\n".join(PAIR_REPORT) + "\n", encoding="utf-8")
     write_feeds(items + orders)
     today = datetime.date.today().isoformat()
-    urls = [CFG["site_url"] + "/"] + [f"{CFG['site_url']}/{s}.html" for s in ("dostavka-oplata", "garantiia-povernennia", "kontakty", "privacy")] + [f"{CFG['site_url']}/fary/{i['slug']}.html" for i in items + orders]
+    urls = [CFG["site_url"] + "/"] + hub_urls + [f"{CFG['site_url']}/{s}.html" for s in ("dostavka-oplata", "garantiia-povernennia", "kontakty", "privacy")] + [f"{CFG['site_url']}/fary/{i['slug']}.html" for i in items + orders]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "\n".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nDisallow: /admin/\nAllow: /\nSitemap: {CFG['site_url']}/sitemap.xml\n", encoding="utf-8")
