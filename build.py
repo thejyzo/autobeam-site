@@ -552,7 +552,7 @@ def build_hubs(items, orders, card, ocard):
 
     def stats(lst):
         c = collections.Counter(st_of(x) for x in lst)
-        parts = [f'<span class="badge badge-{k}">{ST_LABEL[k]}: {c[k]}</span>' for k in ("in", "soon", "order") if c[k]]
+        parts = [f'<span class="stat stat-{k}"><b>{c[k]}</b> {ST_LABEL[k].lower()}</span>' for k in ("in", "soon", "order") if c[k]]
         return " ".join(parts)
 
     def aka(brand, mname=None):
