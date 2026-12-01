@@ -163,31 +163,63 @@ function cbForShipment_(o) {
 
   const token = cbToken_();
   cbEnsureShift_(token);
+  // копія чека клієнту у Viber/SMS: телефон отримувача з ТТН (послуга має бути підключена в Checkbox)
+  const phone = cbRecipientPhone_(o.ttn);
+  const dlv = phone ? { phone: phone } : null;
+  // якщо Checkbox не прийме delivery в цьому запиті — повторюємо без нього, щоб чек точно створився
+  const post = (path, body, where) => {
+    if (!dlv) return cbCall_(token, 'post', path, body);
+    const withD = JSON.parse(JSON.stringify(body));
+    if (where === 'body') withD.receipt_body.delivery = dlv; else withD.delivery = dlv;
+    try { return cbCall_(token, 'post', path, withD); }
+    catch (e) { if (/delivery|phone/i.test(String(e.message || e))) return cbCall_(token, 'post', path, body); throw e; }
+  };
+  const tail = phone ? ' · копія на ' + phone : ' · телефон отримувача не знайдено';
 
   if (pre > 0) {
     const relation = 'AB-' + o.ttn;
     const label = props.getProperty('CB_IBAN_LABEL') || 'Інтернет банкінг';
-    const rec = cbCall_(token, 'post', '/prepayment-receipts', {
+    const rec = post('/prepayment-receipts', {
       goods: [good],
       payments: [{ type: 'CASHLESS', value: pre, label: label }],
       custom_relation_id: relation,
-    });
+    }, 'top');
     const rel = rec.pre_payment_relation_id || rec.prepayment_relation_id || rec.relation_id ||
                 (rec.prepayment_relation && rec.prepayment_relation.id) || relation;
     cbWaitReceipt_(token, rec.id);
-    const ettn = cbCall_(token, 'post', '/ettn/prepayment', {
+    const ettn = post('/ettn/prepayment', {
       receipt_body: { payments: [{ value: cod, ettn: o.ttn }], relationId: rel },
       receiptRelationId: rel,
       provider: 'novapost',
-    });
-    return '✓ аванс ' + o.prepay + ' грн (чек ' + cbShort_(rec) + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '');
+    }, 'body');
+    return '✓ аванс ' + o.prepay + ' грн (чек ' + cbShort_(rec) + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
   }
 
-  const ettn = cbCall_(token, 'post', '/ettn', {
+  const ettn = post('/ettn', {
     receipt_body: { goods: [good], payments: [{ value: cod, ettn: o.ttn }] },
     provider: 'novapost',
-  });
-  return '✓ наложка ' + o.cod + ' грн на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '');
+  }, 'body');
+  return '✓ наложка ' + o.cod + ' грн на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
+}
+
+// Телефон отримувача за ТТН → 380XXXXXXXXX (через трекінг НП з телефоном відправника, запасний варіант — список ТТН)
+function cbRecipientPhone_(ttn) {
+  const norm = x => { let d = String(x || '').replace(/\D/g, ''); if (/^0\d{9}$/.test(d)) d = '38' + d; return /^380\d{9}$/.test(d) ? d : ''; };
+  const keys = npKeys_();
+  for (const key of keys) {
+    const r = npCall_(key, 'TrackingDocument', 'getStatusDocuments', { Documents: [{ DocumentNumber: ttn, Phone: npPhone_() }] });
+    const p = norm(r.data && r.data[0] && r.data[0].PhoneRecipient);
+    if (p) return p;
+  }
+  const fmt = d => Utilities.formatDate(d, 'Europe/Kyiv', 'dd.MM.yyyy');
+  for (const key of keys) {
+    const r = npCall_(key, 'InternetDocument', 'getDocumentList', {
+      DateTimeFrom: fmt(new Date(Date.now() - 30 * 86400000)), DateTimeTo: fmt(new Date(Date.now() + 86400000)), GetFullList: '1' });
+    const d = (r.data || []).find(x => String(x.IntDocNumber) === String(ttn));
+    const p = d && norm(d.RecipientsPhone || d.PhoneRecipient);
+    if (p) return p;
+  }
+  return '';
 }
 
 // Меню «Нова пошта → Checkbox: перевірити підключення»: вхід касира і стан зміни, без чеків
