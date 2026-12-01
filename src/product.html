@@ -11,14 +11,16 @@
     <div class="g-thumbs">{{thumbs}}</div>
   </div>
   <div class="p-info">
-    <p class="eyebrow">{{brand}} · {{kind}} · {{origin_tag}}</p>
     <h1>{{name}}</h1>
-    <div class="p-pn">Парт-номер: <b>{{pn}}</b> <button class="copy" data-copy="{{pn_raw}}" type="button">копіювати</button></div>
-    {{status_html}}
-    <div class="p-price" {{price_attr}}>{{price_html}}</div>
-    <p class="muted small">Ціна за 1 шт., у гривнях за поточним курсом. Наявність уточнюйте перед оплатою.</p>
-    <p class="p-order-hint">Щоб замовити, напишіть нам парт-номер або посилання на цю сторінку:</p>
-    {{cta}}
+    <div class="p-pn">Парт-номер <b>{{pn}}</b> <button class="copy" data-copy="{{pn_raw}}" type="button">Копіювати</button></div>
+    <div class="p-buy">
+      <div class="p-buy-top">{{status_html}}<span class="p-origin">{{origin_tag}}</span></div>
+      <div class="p-price" {{price_attr}}>{{price_html}}</div>
+      <p class="p-note">Ціна за 1 шт. у гривнях за сьогоднішнім курсом.</p>
+      {{book_html}}
+      <p class="p-book-hint">Бронь безкоштовна: лишіть телефон — передзвонимо, підтвердимо наявність і домовимось про доставку.</p>
+      {{cta}}
+    </div>
     <table class="specs">{{specs}}</table>
     <ul class="p-perks">
       <li>Перевірена перед продажем, гарантія 14 днів на перевірку працездатності</li>

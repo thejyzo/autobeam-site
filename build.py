@@ -596,7 +596,7 @@ def build_hubs(items, orders, card, ocard):
             html_ = page("listing.html", base="/", title=esc(title), description=esc(desc), canonical=f"{site}/fary/{sl}/",
                          og_image=(aimg(next((x["photos"][0] for x in lst if x.get("photos")), "")) if any(x.get("photos") for x in lst) else site + "/assets/og.png?v=2"),
                          jsonld=json.dumps(ld, ensure_ascii=False), crumbs_html=ch, eyebrow=f"{esc(b)} · оригінал США", h1=f"Фари {esc(full)} {esc(yrs)} (США)",
-                         intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(lst), req_part=esc(f"Фара {full}"), cta=contact_buttons("listing", part=f"Фара {full}"),
+                         intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(lst), req_part=esc(f"Фара {full}"), cta=contact_buttons("listing"),
                          models_block="", sections=sections(lst) or '<p class="muted">Зараз немає на складі — напишіть, привеземо під замовлення.</p>',
                          pn_block=pn_table(lst), more=more + variants_block(f"Як ще шукають фари {full}", query_variants(b, mname, yrs, lst)))
             (OUT / "fary" / sl).mkdir(parents=True, exist_ok=True)
@@ -625,7 +625,7 @@ def build_hubs(items, orders, card, ocard):
                      description=esc(f"Оригінальні фари {b} (США): {names}. " + (f"{c_in} в наявності. " if c_in else "") + "Підбір за VIN, гарантія 14 днів, доставка по Україні."),
                      canonical=f"{site}/fary/{bslug(b)}/", og_image=site + "/assets/og.png?v=2", jsonld=json.dumps(ld, ensure_ascii=False),
                      crumbs_html=ch, eyebrow="Оригінал США", h1=f"Фари {esc(b)} (США)", intro="".join(f"<p>{p}</p>" for p in intro), stats=stats(allx),
-                     req_part=esc(f"Фара {b}"), cta=contact_buttons("listing", part=f"Фара {b}"),
+                     req_part=esc(f"Фара {b}"), cta=contact_buttons("listing"),
                      models_block=f'<h2>Моделі</h2><div class="chips chips-wrap">{chips}</div>', sections=sec,
                      pn_block=variants_block(f"Як ще шукають фари {b}", query_variants(b, "", "", allx, 60) + [f"фара {a2} {m2.lower()}" for a2 in ([b.lower()] + ALIASES["brands"].get(b, []))[:3] for m2, _, _, _ in mods]),
                      more='<p><a href="/#catalog">Увесь каталог →</a></p>')
@@ -646,7 +646,7 @@ def main():
     shutil.copytree(SRC / "admin", OUT / "admin")
 
     # catalog for client-side filtering
-    keys = ("id", "name", "price", "uah", "pn", "brand", "model", "kind", "side", "light", "years", "type", "slug", "st", "sl")
+    keys = ("id", "name", "price", "uah", "pn", "brand", "model", "kind", "side", "light", "years", "type", "slug", "st", "sl", "qty")
     def pnorm(x):
         x = re.sub(r"[^0-9a-z]", "", x.lower())
         return x[1:] if re.match(r"^p\d{8}", x) else x
@@ -671,21 +671,26 @@ def main():
     (OUT / "assets" / "catalog.js").write_text("window.CATALOG=" + json.dumps(slim, ensure_ascii=False) + ";window.MODELS=" + json.dumps(models_js, ensure_ascii=False) + ";window.SYN=" + json.dumps({"kinds": ALIASES["kinds"], "sides": ALIASES["sides"]}, ensure_ascii=False) + ";", encoding="utf-8")
 
     # SSR cards (SEO + no-JS), JS re-renders on filter
+    def facts(*xs):
+        xs = [x for x in xs if x]
+        return ('<ul class="card-facts">' + "".join(f"<li>{esc(x)}</li>" for x in xs) + "</ul>") if xs else ""
+
+    def stag(st, qty=0):
+        t = ST_LABEL[st] if st != "in" or qty < 2 else f"В наявності: {qty} шт."
+        return f'<span class="tag tag-{st}">{t}</span>'
+
+    # SSR cards (SEO + no-JS), JS re-renders on filter — markup must match card() in app.js
     def card(it, base=""):
-        meta = " · ".join(x for x in (it.get("sl") or it["side"], it["light"], it["years"]) if x)
-        badge = f'<span class="badge badge-{it["st"]}">{ST_LABEL[it["st"]]}</span>' if it["st"] != "in" else ""
         return f'''<a class="card" href="{base}fary/{it['slug']}.html">
-  <div class="card-img"><img loading="lazy" src="{pimg(it['photos'][0], '400x300')}" alt="{esc(it['name'])}">{badge}</div>
-  <div class="card-body"><div class="card-brand">{esc(it['brand'])} · {esc(it['kind'])}</div>
-  <h3>{esc(it['name'])}</h3><div class="card-meta">{esc(meta)}</div>
-  {f'<div class="card-pn">{esc(it["pn"])}</div>' if it['pn'] else ''}
+  <div class="card-img"><img loading="lazy" src="{pimg(it['photos'][0], '400x300')}" alt="{esc(it['name'])}">{stag(it["st"], it.get("qty") or 0)}</div>
+  <div class="card-body"><h3>{esc(it['name'])}</h3>{facts(it.get("sl") or it["side"], it["light"], it["years"])}
+  {f'<div class="card-pn">№ {esc(it["pn"])}</div>' if it['pn'] else ''}
   <div class="card-price"{f' data-usd="{it["price"]}"' if it["price"] else ''}>{pprice(it)}</div></div></a>'''
 
     def ocard(o, base=""):
         return f'''<a class="card card-order" href="{base}fary/{o['slug']}.html">
-  <div class="card-img ph"><span class="ph-brand">{esc(o['brand'])}</span><span class="ph-model">{esc(o['mname'])}</span><span class="badge">{ST_LABEL[o.get('st', 'order')]}</span></div>
-  <div class="card-body"><div class="card-brand">{esc(o['brand'])} · {esc(o['kind'])}</div>
-  <h3>{esc(o['name'])}</h3><div class="card-meta">{esc(" · ".join(x for x in (o['side'], o['years']) if x))}</div>
+  <div class="card-img ph"><span class="ph-brand">{esc(o['brand'])}</span><span class="ph-model">{esc(o['mname'])}</span>{stag(o.get('st', 'order'))}</div>
+  <div class="card-body"><h3>{esc(o['name'])}</h3>{facts(o['side'], o['years'])}
   <div class="card-price card-price-order">{pprice(o) if (o.get('price') or o.get('uah')) else 'Ціна за запитом'}</div></div></a>'''
 
     ld_org = json.dumps({"@context": "https://schema.org", "@type": "AutoPartsStore", "name": "AutoBeam",
@@ -725,11 +730,13 @@ def main():
                  description=f"{it['name']}. {('Парт-номер ' + it['pn'] + '. ') if it['pn'] else ''}{ST_LABEL[it['st']]}. {('Аналог ' + it['avto_maker'] + ' (не оригінал)') if it['type'] == 'Аналог' else 'Оригінал зі США'}, гарантія 14 днів. Доставка по Україні.",
                  canonical=f"{CFG['site_url']}/fary/{it['slug']}.html", og_image=aimg(it["photos"][0]), jsonld=ld,
                  name=esc(it["name"]), brand=esc(it["brand"]), kind=esc(it["kind"]), price_usd=it["price"], price_html=pprice(it), model=it["model"],
-                 price_attr=(f'data-usd="{it["price"]}"' if it["price"] else ""), status_html=f'<span class="p-status p-{it["st"]}">{ST_LABEL[it["st"]]}</span>',
+                 price_attr=(f'data-usd="{it["price"]}"' if it["price"] else ""), status_html=stag(it["st"], it.get("qty") or 0).replace('class="tag', 'class="p-status tag'),
+                 book_html=(f'<button class="btn btn-book" type="button" data-req="book" data-part="{esc(it["name"] + (" (" + it["pn"] + ")" if it["pn"] else ""))}">Забронювати</button>'
+                            if it["st"] in ("in", "soon") else f'<button class="btn btn-book" type="button" data-req="price" data-part="{esc(it["name"] + (" (" + it["pn"] + ")" if it["pn"] else ""))}">Дізнатися ціну й термін</button>'),
                  olx_html=(f'<a class="olx-link" href="{it["olx"]}" target="_blank" rel="noopener" data-track="olx" data-ctx="product">Це оголошення на OLX →</a>' if it["olx"] else ""),
-                 origin_tag=(f'аналог {esc(it["avto_maker"])}' if it["type"] == "Аналог" else "оригінал США"), model_label=esc(it["brand"] + " " + next((m for m, rx, _ in MODELS.get(it["brand"], []) if mslug(it["brand"], m) == it["model"]), "")), pn=esc(it["pn"] or "—"),
+                 origin_tag=(f'Аналог {esc(it["avto_maker"])}' if it["type"] == "Аналог" else "Оригінал зі США"), model_label=esc(it["brand"] + " " + next((m for m, rx, _ in MODELS.get(it["brand"], []) if mslug(it["brand"], m) == it["model"]), "")), pn=esc(it["pn"] or "—"),
                  main_img=pimg(it["photos"][0], "1200x900"), thumbs=thumbs, specs=spec_html, olx_url=it["olx"],
-                 cta=contact_buttons("product", part=it["name"] + (" (" + it["pn"] + ")" if it["pn"] else "")), related="\n".join(card(r, "../") for r in rel), pn_raw=esc(it["pn"]), pid=it["id"],
+                 cta=contact_buttons("product"), related="\n".join(card(r, "../") for r in rel), pn_raw=esc(it["pn"]), pid=it["id"],
                  desc="".join(("<p class='muted small'>" if t.startswith("Також шукають") else "<p>") + esc(t) + "</p>" for t in describe(it)))
         (OUT / "fary" / f"{it['slug']}.html").write_text(p, encoding="utf-8")
 
@@ -742,7 +749,8 @@ def main():
                  description=f"{o['name']} — оригінал зі США, {st_txt.lower()}. Підбір за VIN або парт-номером, гарантія 14 днів, доставка по Україні.", status=st_txt,
                  canonical=f"{CFG['site_url']}/fary/{o['slug']}.html", og_image=CFG["site_url"] + "/assets/og.png?v=2", jsonld=ld,
                  name=esc(o["name"]), brand=esc(o["brand"]), mname=esc(o["mname"]), kind=esc(o["kind"]), years=esc(o["years"]), trim=esc(o["trim"]),
-                 side=esc(o["side"] or "—"), model=o["model"], cta=contact_buttons("order", part=o["name"]), pid=o["id"],
+                 side=esc(o["side"] or "—"), model=o["model"], cta=contact_buttons("order"), pid=o["id"],
+                 book_html=f'<button class="btn btn-book" type="button" data-req="price" data-part="{esc(o["name"])}">Дізнатися ціну й термін</button>',
                  related_title=("В наявності для " + esc(o["brand"] + " " + o["mname"])) if any(x["model"] == o["model"] and x["st"] == "in" for x in items) else ("В наявності для " + esc(o["brand"])),
                  related="\n".join(card(r, "../") for r in rel) or '<p class="muted">Зараз немає — привеземо під замовлення.</p>')
         (OUT / "fary" / f"{o['slug']}.html").write_text(p, encoding="utf-8")

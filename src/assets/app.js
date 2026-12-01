@@ -138,39 +138,88 @@
   fetch(C.rate_url || '/rate.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
     .then(function (r) { if (r && r.rate > 20 && r.rate < 200) { RATE = r.rate; refreshPrices(); } }).catch(function () {});
 
-  /* ---------- "Any part from USA" request ---------- */
+  /* ---------- Request / booking modal ----------
+     book  — бронь фари з наявності (лише телефон + спосіб звʼязку)
+     price — фара під замовлення: дізнатися ціну й термін
+     request — будь-яка запчастина зі США (що потрібно + VIN) */
   var modal = document.getElementById('req-modal'), form = document.getElementById('req-form'), msg = document.getElementById('req-msg');
-  function openReq(ctx, part) {
-    modal.hidden = false; msg.hidden = true;
-    if (part && !form.part.value) form.part.value = part;
-    setTimeout(function () { (form.part.value ? form.phone : form.part).focus(); }, 50);
-    gtag('event', 'request_open', { placement: ctx || '' });
+  var MODES = {
+    book: { title: 'Бронь фари', sub: 'Лишіть телефон — передзвонимо, підтвердимо наявність і домовимось про доставку. Нічого платити зараз не потрібно.', btn: 'Забронювати',
+            done: 'Заброньовано', doneText: 'Звʼяжемося з вами найближчим часом, підтвердимо наявність і домовимось про доставку.' },
+    price: { title: 'Ціна й термін під замовлення', sub: 'Лишіть телефон — звіримо сумісність і скажемо ціну та термін доставки зі США.', btn: 'Дізнатися ціну',
+            done: 'Запит надіслано', doneText: 'Звʼяжемося з вами найближчим часом з ціною і терміном.' },
+    request: { title: 'Знайдемо й привеземо запчастину зі США', sub: 'Напишіть, що потрібно, — підберемо оригінал за VIN або парт-номером і назвемо ціну та термін.', btn: 'Надіслати запит',
+            done: 'Запит надіслано', doneText: 'Звʼяжемося з вами найближчим часом з ціною і терміном.' }
+  };
+  var mode = 'request', lastFocus = null;
+  function openReq(ctx, part, m) {
+    mode = MODES[m] ? m : 'request'; var M = MODES[mode];
+    lastFocus = document.activeElement;
+    form.dataset.mode = mode; form.hidden = false; document.getElementById('req-done').hidden = true; msg.hidden = true;
+    document.getElementById('req-title').textContent = M.title;
+    document.getElementById('req-sub').textContent = M.sub;
+    document.getElementById('req-submit').textContent = M.btn;
+    form.kind.value = { book: 'Бронь', price: 'Ціна під замовлення', request: 'Запит' }[mode];
+    var item = document.getElementById('req-item'), withItem = mode !== 'request' && part;
+    item.hidden = !withItem;
+    if (withItem) {
+      var img = document.getElementById('gmain'), pr = document.querySelector('.p-info .p-price');
+      item.innerHTML = (img ? '<img src="' + img.src + '" alt="">' : '') + '<div><b></b>' + (pr && pr.textContent.trim() ? '<span>' + pr.textContent.trim() + '</span>' : '') + '</div>';
+      item.querySelector('b').textContent = part;
+    }
+    form.part.value = part || (mode === 'request' ? form.part.value : '');
+    modal.hidden = false; document.documentElement.classList.add('modal-open');
+    setTimeout(function () { (mode === 'request' && !form.part.value ? form.part : form.phone).focus(); }, 60);
+    gtag('event', 'request_open', { placement: ctx || '', mode: mode });
+  }
+  function closeReq() {
+    modal.hidden = true; document.documentElement.classList.remove('modal-open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-req]');
-    if (t) { e.preventDefault(); openReq(t.dataset.req, t.dataset.part); }
-    if (e.target.closest('[data-req-close]')) modal.hidden = true;
+    if (t) {
+      e.preventDefault();
+      var m = t.dataset.req === 'book' || t.dataset.req === 'price' ? t.dataset.req : 'request';
+      if (t.id === 'mbar-req' && t.dataset.mode) m = t.dataset.mode;
+      openReq(t.dataset.req, t.dataset.part, m);
+    }
+    if (e.target.closest('[data-req-close]')) closeReq();
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') modal.hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeReq(); });
+  // phone: keep digits, + and spaces only
+  form.phone.addEventListener('input', function () { var v = form.phone.value.replace(/[^\d+ ()-]/g, ''); if (v !== form.phone.value) form.phone.value = v; });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var data = {}; new FormData(form).forEach(function (v, k) { data[k] = v; });
     data.page = location.href;
-    if (!data.part.trim() || data.phone.replace(/\D/g, '').length < 9) {
-      msg.hidden = false; msg.className = 'req-msg err'; msg.textContent = 'Вкажіть, що потрібно знайти, і телефон.'; return;
-    }
-    var btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Надсилаємо…';
+    var pr = document.querySelector('.p-info .p-price');
+    if (mode === 'book' && pr && pr.textContent.trim()) data.part += ' — ' + pr.textContent.trim();
+    var digits = data.phone.replace(/\D/g, '');
+    if (mode === 'request' && !data.part.trim()) { msg.hidden = false; msg.className = 'req-msg err'; msg.textContent = 'Напишіть, яку запчастину шукаєте.'; form.part.focus(); return; }
+    if (digits.length < 9) { msg.hidden = false; msg.className = 'req-msg err'; msg.textContent = 'Перевірте номер телефону: потрібно щонайменше 9 цифр.'; form.phone.focus(); return; }
+    var btn = document.getElementById('req-submit'); btn.disabled = true; btn.textContent = 'Надсилаємо…';
     fetch(C.request_endpoint || '/api/request.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (!r.ok) throw new Error(r.error || 'err');
-        msg.hidden = false; msg.className = 'req-msg ok'; msg.textContent = 'Дякуємо! Запит отримали — звʼяжемося з вами найближчим часом.';
-        form.reset(); track('request', 'form');
+        var M = MODES[mode];
+        document.getElementById('req-done-title').textContent = M.done;
+        document.getElementById('req-done-text').textContent = M.doneText;
+        form.hidden = true; document.getElementById('req-done').hidden = false;
+        form.reset(); track(mode === 'book' ? 'booking' : 'request', 'form');
         var conv = (C.ads_conversion || {}).request; if (conv) gtag('event', 'conversion', { send_to: conv });
       })
-      .catch(function () { msg.hidden = false; msg.className = 'req-msg err'; msg.textContent = 'Не вдалося надіслати. Напишіть нам у Telegram або Viber.'; })
-      .finally(function () { btn.disabled = false; btn.textContent = 'Надіслати запит'; });
+      .catch(function () { msg.hidden = false; msg.className = 'req-msg err'; msg.textContent = 'Не вдалося надіслати. Напишіть нам у Telegram або Viber — посилання нижче.'; })
+      .finally(function () { btn.disabled = false; btn.textContent = MODES[mode].btn; });
   });
+  // on a product page the mobile bar's first button books / asks price for this item
+  (function () {
+    var b = document.getElementById('mbar-req'), pb = document.querySelector('.p-buy [data-req]');
+    if (!b || !pb) return;
+    b.dataset.mode = pb.dataset.req; b.dataset.part = pb.dataset.part;
+    b.querySelector('span').textContent = pb.dataset.req === 'book' ? 'Бронь' : 'Ціна';
+  })();
 
   /* ---------- Catalog ---------- */
   var data = window.CATALOG, grid = document.getElementById('grid');
@@ -226,14 +275,16 @@
     else if (st.sort === 'exp') list.sort(function (a, b) { return ob(a, b) || pr(b) - pr(a); });
     else list.sort(function (a, b) { return a._i - b._i; });
     grid.innerHTML = list.map(function (d) {
-      if (d.order) return '<a class="card card-order" href="fary/' + d.slug + '.html"><div class="card-img ph"><span class="ph-brand">' + esc(d.brand) + '</span><span class="ph-model">' + esc((MODELS[d.model] || {}).name || '') + '</span><span class="badge">' + ({in: 'В наявності', soon: 'Незабаром у наявності'}[d.st] || 'Під замовлення') + '</span></div>' +
-        '<div class="card-body"><div class="card-brand">' + esc(d.brand) + ' · ' + esc(d.kind) + '</div><h3>' + esc(d.name) + '</h3><div class="card-meta">' + esc([d.sl || d.side, d.years].filter(Boolean).join(' · ')) + '</div>' + (d.uah ? '<div class="card-price"><b class="uah">' + sp(d.uah) + ' грн</b></div>' : d.price ? '<div class="card-price" data-usd="' + d.price + '">' + fmt(d.price) + '</div>' : '<div class="card-price card-price-order">Ціна за запитом</div>') + '</div></a>';
-      var meta = [d.sl || d.side, d.light, d.years].filter(Boolean).join(' · ');
-      var badge = d.st === 'soon' ? '<span class="badge badge-soon">Незабаром у наявності</span>' : d.st === 'order' ? '<span class="badge badge-order">Під замовлення</span>' : '';
-      return '<a class="card" href="fary/' + d.slug + '.html"><div class="card-img"><img loading="lazy" src="' + d.img + '" alt="' + esc(d.name) + '">' + badge + '</div>' +
-        '<div class="card-body"><div class="card-brand">' + esc(d.brand) + ' · ' + esc(d.kind) + '</div><h3>' + esc(d.name) + '</h3>' +
-        '<div class="card-meta">' + esc(meta) + '</div>' + (d.pn ? '<div class="card-pn">' + esc(d.pn) + '</div>' : '') +
-        (d.uah ? '<div class="card-price"><b class="uah">' + sp(d.uah) + ' грн</b></div>' : d.price ? '<div class="card-price" data-usd="' + d.price + '">' + fmt(d.price) + '</div>' : '<div class="card-price card-price-order">Ціна за запитом</div>') + '</div></a>';
+      var tagTxt = { in: 'В наявності', soon: 'Незабаром у наявності', order: 'Під замовлення' }[d.st || (d.order ? 'order' : 'in')];
+      if ((d.st || 'in') === 'in' && !d.order && d.qty > 1) tagTxt = 'В наявності: ' + d.qty + ' шт.';
+      var tag = '<span class="tag tag-' + (d.st || (d.order ? 'order' : 'in')) + '">' + tagTxt + '</span>';
+      var facts = function (xs) { xs = xs.filter(Boolean); return xs.length ? '<ul class="card-facts">' + xs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
+      var price = d.uah ? '<div class="card-price"><b class="uah">' + sp(d.uah) + ' грн</b></div>' : d.price ? '<div class="card-price" data-usd="' + d.price + '">' + fmt(d.price) + '</div>' : '<div class="card-price card-price-order">Ціна за запитом</div>';
+      if (d.order) return '<a class="card card-order" href="fary/' + d.slug + '.html"><div class="card-img ph"><span class="ph-brand">' + esc(d.brand) + '</span><span class="ph-model">' + esc((MODELS[d.model] || {}).name || '') + '</span>' + tag + '</div>' +
+        '<div class="card-body"><h3>' + esc(d.name) + '</h3>' + facts([d.sl || d.side, d.years]) + price + '</div></a>';
+      return '<a class="card" href="fary/' + d.slug + '.html"><div class="card-img"><img loading="lazy" src="' + d.img + '" alt="' + esc(d.name) + '">' + tag + '</div>' +
+        '<div class="card-body"><h3>' + esc(d.name) + '</h3>' + facts([d.sl || d.side, d.light, d.years]) +
+        (d.pn ? '<div class="card-pn">№ ' + esc(d.pn) + '</div>' : '') + price + '</div></a>';
     }).join('');
     var filtered = st.q || st.brand || st.side || st.model || st.av;
     document.getElementById('count').textContent = similar ? 'точного збігу немає — схожі парт-номери: ' + list.length : (filtered ? 'знайдено ' + list.length : '');

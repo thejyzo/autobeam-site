@@ -12,6 +12,7 @@ if ($f('website') !== '') { echo '{"ok":true}'; exit; } // honeypot
 
 $d = [
   'time'    => date('Y-m-d H:i:s'),
+  'kind'    => $f('kind', 30) ?: 'Запит',
   'part'    => $f('part', 1000),
   'car'     => $f('car', 300),
   'name'    => $f('name', 100),
@@ -32,8 +33,9 @@ $hits = array_filter(explode(',', @file_get_contents($rl) ?: ''), function ($t) 
 if (count($hits) >= 5) { echo '{"ok":true}'; exit; }
 $hits[] = time(); @file_put_contents($rl, implode(',', $hits));
 
-$text = "🔦 Заявка з сайту AutoBeam\n"
-      . "Запчастина: {$d['part']}\n"
+$icon = ["Бронь" => "🟢", "Ціна під замовлення" => "🟡"][$d['kind']] ?? "🔦";
+$text = "$icon {$d['kind']} з сайту AutoBeam\n"
+      . ($d['kind'] === 'Бронь' ? "Товар: " : "Запчастина: ") . "{$d['part']}\n"
       . ($d['car'] ? "Авто / VIN: {$d['car']}\n" : '')
       . ($d['name'] ? "Імʼя: {$d['name']}\n" : '')
       . "Телефон: {$d['phone']}\n"
@@ -50,7 +52,7 @@ if (is_array($cfg)) {
     $sent = (bool) @file_get_contents("https://api.telegram.org/bot{$cfg['tg_token']}/sendMessage", false, $ctx) || $sent;
   }
   if (!empty($cfg['email'])) {
-    $subj = '=?UTF-8?B?' . base64_encode('Заявка AutoBeam: ' . mb_substr($d['part'], 0, 60)) . '?=';
+    $subj = '=?UTF-8?B?' . base64_encode($d['kind'] . ' AutoBeam: ' . mb_substr($d['part'], 0, 60)) . '?=';
     $sent = @mail($cfg['email'], $subj, $text, "From: AutoBeam <noreply@autobeam.com.ua>\r\nContent-Type: text/plain; charset=utf-8") || $sent;
   }
 }

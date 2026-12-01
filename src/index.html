@@ -1,24 +1,18 @@
 <section class="hero">
-  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="beam" aria-hidden="true"><div class="beam-cone"></div><div class="beam-lamp"></div></div>
   <div class="wrap hero-in">
-    <div class="hero-text">
-      <p class="eyebrow">Фари · ліхтарі · ДХВ</p>
-      <h1>Оригінальна оптика зі США<br><span>для вашого авто</span></h1>
-      <p class="lead">Великий вибір фар, ліхтарів та ДХВ вже в наявності. Не знайшли свою — підберемо за VIN чи парт-номером або привеземо під замовлення.</p>
-      {{cta_hero}}
-      <ul class="hero-facts">
-        <li><b>Оригінал</b> жодних реплік</li>
-        <li><b>Гарантія 14 днів</b> на перевірку працездатності</li>
-        <li><b>Підбір</b> за VIN або парт-номером</li>
-      </ul>
-    </div>
-    <form class="finder" id="finder" onsubmit="return false">
-      <label for="q">Знайдіть свою фару</label>
-      <p class="muted small">Введіть модель авто або парт-номер</p>
-      <input id="q" type="search" placeholder="Напр. RAV4, CX-5 або 92101-C6610" autocomplete="off">
-      <button class="btn btn-amber" type="button" id="finder-go">Шукати в каталозі</button>
-      <p class="small muted">Немає потрібної? <a href="{{telegram}}" target="_blank" rel="noopener" data-track="telegram" data-ctx="finder">Надішліть VIN у Telegram</a> — знайдемо під замовлення.</p>
+    <h1>Оригінальні фари зі США</h1>
+    <p class="lead">Фари, ліхтарі та ДХВ з американських авто — в наявності в Україні. Немає вашої? Підберемо за VIN і привеземо під замовлення.</p>
+    <form class="finder" id="finder" onsubmit="return false" role="search">
+      <label for="q" class="sr">Пошук фари</label>
+      <input id="q" type="search" placeholder="Модель авто або парт-номер" autocomplete="off">
+      <button class="btn btn-book" type="button" id="finder-go">Знайти</button>
     </form>
+    <ul class="hero-facts">
+      <li>Тільки оригінал, без реплік</li>
+      <li>{{stock_count}} позицій в наявності</li>
+      <li>14 днів на перевірку після отримання</li>
+    </ul>
   </div>
 </section>
 
@@ -33,7 +27,7 @@
       <div class="sec-head">
         <h2 id="cat-title">Каталог <span class="muted small" id="count"></span></h2>
         <div class="tools">
-          <button class="btn btn-call side-open" type="button">☰ Марки та моделі</button>
+          <button class="btn btn-ghost side-open" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Марки</button>
           <input id="q2" type="search" placeholder="Пошук: модель, рік, парт-номер" autocomplete="off">
           <select id="sort" aria-label="Сортування">
             <option value="new">Спершу нові</option>
@@ -59,7 +53,7 @@
       <div class="empty" id="empty" hidden>
         <h3 id="empty-title">Такої фари зараз немає в наявності</h3>
         <p class="muted">Ми працюємо з цією моделлю — підберемо за VIN чи парт-номером і привеземо зі США під замовлення.</p>
-        <button class="btn btn-amber req-inline" type="button" data-req="empty">Залишити запит на підбір</button>
+        <button class="btn btn-book req-inline" type="button" data-req="empty">Залишити запит на підбір</button>
         {{cta_request}}
       </div>
     </div>
@@ -70,13 +64,12 @@
 <section class="wrap anypart">
   <div class="anypart-card">
     <div>
-      <p class="eyebrow">Не знайшли потрібне?</p>
       <h2>Привеземо будь-яку автозапчастину зі США</h2>
       <p class="lead">Не лише фари: оптика, блоки керування й електроніка, датчики, салонні елементи та інші компактні запчастини. Підберемо оригінал за VIN або парт-номером, перевіримо й доставимо в Україну.</p>
       <ul class="anypart-list"><li>Підбір за VIN безкоштовно</li><li>Оригінальні деталі з США</li><li>Працюємо офіційно (ФОП)</li></ul>
     </div>
     <div class="anypart-cta">
-      <button class="btn btn-amber" type="button" data-req="section">Залишити запит</button>
+      <button class="btn btn-book" type="button" data-req="section">Залишити запит</button>
       <p class="muted small">Відповімо з ціною і терміном</p>
     </div>
   </div>
@@ -101,14 +94,6 @@
     <div><h3>Ціна нижча за нову</h3><p class="muted">Значно дешевше нових аналогів при збереженні ресурсу.</p></div>
     <div><h3>Офіційно і з гарантією</h3><p class="muted">Працюємо як ФОП. 14 днів гарантії на перевірку працездатності з моменту отримання.</p></div>
     <div><h3>Під замовлення</h3><p class="muted">Немає в наявності — знайдемо в США і привеземо.</p></div>
-  </div>
-</section>
-
-<section class="wrap request">
-  <div class="request-card">
-    <h2>Не знайшли свою фару?</h2>
-    <p class="lead">Надішліть фото старої фари, парт-номер або VIN — відповімо з ціною і термінами.</p>
-    {{cta_request}}
   </div>
 </section>
 
