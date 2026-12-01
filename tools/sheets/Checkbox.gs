@@ -49,16 +49,23 @@ function cbCreateForSelection() {
     return;
   }
   if (!/^\d{14}$/.test(ttn)) { ui.alert('У цьому рядку немає ТТН (14 цифр).'); return; }
-  if (!mainRow) { ui.alert('ТТН ' + ttn + ' ще не прив\'язана до рядка «Общей таблицы». Впишіть рядок і поставте ✔ на «Відправки НП».'); return; }
+  // Відправка без рядка «Общей» (блоки, деталі під замовлення тощо): назва — з опису НП, аванс — з колонки J аркуша
+  let free = null;
+  if (!mainRow) {
+    if (sheet.getName() !== NP.SHEET) { ui.alert('ТТН ' + ttn + ' ще не прив\'язана до рядка «Общей таблицы».'); return; }
+    const v = np.getRange(cur, 1, 1, NP.NCOL).getValues()[0];
+    free = { name: String(v[NP.C_DESC - 1]).trim(), prepay: Number(v[NP.C_PRE - 1]) || 0, cod: Number(v[NP.C_COD - 1]) || 0 };
+    if (!free.name) { ui.alert('Немає ні рядка «Общей», ні опису в НП — не знаю, що писати в чек.'); return; }
+  }
 
   const props = PropertiesService.getScriptProperties();
   const done = JSON.parse(props.getProperty('CB_DONE') || '{}');
   if (done[ttn]) { ui.alert('Чек для ТТН ' + ttn + ' вже створено:\n' + done[ttn]); return; }
 
-  const m = main.getRange(mainRow, 1, 1, NP.M_R).getValues()[0];
-  const name = String(m[NP.M_F - 1]).trim();
-  const prepay = Number(m[NP.M_Q - 1]) || 0;
-  const rTable = Number(m[NP.M_R - 1]) || 0;
+  const m = mainRow ? main.getRange(mainRow, 1, 1, NP.M_R).getValues()[0] : [];
+  const name = free ? free.name : String(m[NP.M_F - 1]).trim();
+  const prepay = free ? free.prepay : Number(m[NP.M_Q - 1]) || 0;
+  const rTable = free ? 0 : Number(m[NP.M_R - 1]) || 0;
   // наложка з ТТН (аркуш «Відправки НП»)
   let npRow = 0, codTtn = 0;
   if (np && np.getLastRow() > 1) {
@@ -71,7 +78,7 @@ function cbCreateForSelection() {
   if (!(cod > 0)) { ui.alert('Немає наложки (ні в ТТН, ні в R) — чек на ЕН не потрібен.'); return; }
 
   const lines = [
-    'Рядок ' + mainRow + ': ' + name,
+    free ? 'Без рядка «Общей» — назва з опису НП: ' + name : 'Рядок ' + mainRow + ': ' + name,
     'Товар у чеку: «' + cbGood_(name).name + '» (код ' + cbGood_(name).code + ')',
     'ТТН ' + ttn,
     '',
@@ -80,7 +87,7 @@ function cbCreateForSelection() {
     'Разом у чеку: ' + cbMoney_(prepay + cod),
   ];
   if (codTtn && rTable && codTtn !== rTable) lines.push('', '⚠ У ТТН наложка ' + cbMoney_(codTtn) + ', а в R — ' + cbMoney_(rTable) + '. У чек іде сума з ТТН.');
-  if (!prepay) lines.push('', 'Q порожня → без аванса, уся сума на ЕН.');
+  if (!prepay) lines.push('', (free ? 'Колонка J (передоплата) порожня' : 'Q порожня') + ' → без аванса, уся сума на ЕН.');
   lines.push('', 'Створити чек?');
   if (ui.alert('🧾 Checkbox', lines.join('\n'), ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
 
