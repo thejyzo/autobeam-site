@@ -31,9 +31,18 @@ if [ -n "$NEED" ]; then
   if ! AB_OUT="$BUILD" AB_DB="$DATA/products.sqlite" AB_STOCK="$DATA/stock.json" AB_RATE="$WWW/rate.json" python3 "$REPO/build.py" > "$DATA/build.log" 2>&1; then
     echo "$(date '+%F %T') BUILD FAILED:$NEED | $(tail -1 "$DATA/build.log")" >> "$HOME/deploy.log"
     touch "$DATA/publish"   # retry on the next run
+    # one Telegram alert per failure streak (cron retries every 15 min — don't spam)
+    if [ ! -f "$DATA/build_failed" ]; then
+      touch "$DATA/build_failed"
+      php "$REPO/server/notify.php" "⚠️ Сайт autobeam.com.ua не зібрався ($(date '+%d.%m %H:%M')). Зараз працює попередня версія. Помилка: $(tail -1 "$DATA/build.log")" || true
+    fi
     exit 1
   fi
   [ -n "$RATE_NOW" ] && echo "$RATE_NOW" > "$DATA/built_rate"
   rsync -a --delete --exclude '/.htaccess' --exclude '/.well-known' --exclude '/rate.json' --exclude '/media' "$BUILD/" "$WWW/"
   echo "$(date '+%F %T') built+deployed:$NEED | $(tail -1 "$DATA/build.log")" >> "$HOME/deploy.log"
+  if [ -f "$DATA/build_failed" ]; then
+    rm -f "$DATA/build_failed"
+    php "$REPO/server/notify.php" "✅ Сайт autobeam.com.ua знову збирається і оновлений." || true
+  fi
 fi
