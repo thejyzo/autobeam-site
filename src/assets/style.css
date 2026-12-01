@@ -43,7 +43,7 @@ section.wrap + section.wrap{padding-top:8px}
 .top-phone svg{width:18px;height:18px;color:var(--beam)}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:12px 20px;border-radius:var(--r);border:1px solid transparent;font:600 1rem var(--body);color:#fff;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:12px 20px;border-radius:var(--r);border:1px solid transparent;font:600 1rem var(--body);color:#fff;text-decoration:none;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
 .btn svg{width:20px;height:20px;flex:none}
 .btn-tg{background:var(--tg)} .btn-tg:hover{background:#1f9bdc}
 .btn-viber{background:var(--viber)} .btn-viber:hover{background:#6350e0}
@@ -98,7 +98,7 @@ input[type=search]:focus,select:focus{outline:none;border-color:var(--beam)}
 .chip.active{background:var(--text);color:var(--ink);border-color:var(--text)}
 .chip.active span{color:#5b6270}
 .chips-sm .chip{padding:6px 12px;font-size:.84rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px 16px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px 16px;margin-top:18px}
 
 .card{display:flex;flex-direction:column;color:var(--text);text-decoration:none;border-radius:var(--r);background:var(--panel);overflow:hidden;outline-offset:3px}
 .card-img{position:relative;aspect-ratio:4/3;background:#fff;overflow:hidden}
@@ -351,6 +351,10 @@ a.chip{text-decoration:none;display:inline-block}
 .mbar{display:none}
 [hidden]{display:none!important}
 
+@media (max-width:1180px){
+  .p-buy .cta-row{grid-template-columns:1fr 1fr}
+  .p-buy .cta-row .btn-call{grid-column:1/-1}
+}
 @media (max-width:900px){
   .nav{display:none}
   .top-phone{margin-left:auto}
@@ -369,7 +373,10 @@ a.chip{text-decoration:none;display:inline-block}
   .usbar{font-size:.8rem}
   .usbar-in{gap:8px;justify-content:space-between}
   .top-in{height:60px}
-  .top-phone span{display:none}
+  .top-phone{font-size:.95rem}
+  .logo-word{font-size:1.05rem}
+  .logo-mark{width:40px}
+  .top-in{gap:12px}
   .hero{padding:52px 0 44px}
   .hero h1{font-size:2.5rem}
   .lead{font-size:1.02rem}
@@ -408,3 +415,4 @@ a.chip{text-decoration:none;display:inline-block}
   .mbar a:nth-child(2) svg{color:var(--beam)} .mbar a:nth-child(3) svg{color:var(--tg)} .mbar a:nth-child(4) svg{color:var(--viber)}
   .cookie-bar{left:10px;right:10px;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom))}
 }
+@media (max-width:374px){.top-phone{font-size:0;gap:0;width:44px;height:44px;justify-content:center;border:1px solid var(--line);border-radius:50%}.top-phone svg{width:20px;height:20px}}
