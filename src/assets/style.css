@@ -152,6 +152,8 @@ input[type=search]:focus,select:focus{outline:none;border-color:var(--beam)}
 .side .active b,.side .active span,.side .active small,.side .side-model.active span{color:var(--ink)!important}
 .side-open{display:none;white-space:nowrap}
 .side-backdrop{display:none}
+.more-btn{display:flex;width:100%;max-width:360px;margin:28px auto 0}
+.more-note{text-align:center;margin:10px 0 0}
 .empty{text-align:center;border:1px dashed var(--line);border-radius:var(--r-lg);padding:40px 20px;margin-top:18px}
 .empty .cta-row{justify-content:center}
 @media (max-width:900px){

@@ -257,7 +257,10 @@
   var esc = function (s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var fmt = function (u) { return priceHtml(u); };
 
-  function render() {
+  var PAGE = 24, shown = PAGE, moreBtn = document.getElementById('more');
+  if (moreBtn) moreBtn.addEventListener('click', function () { shown += PAGE; render(true); });
+  function render(keep) {
+    if (!keep) shown = PAGE;
     var qi = qinfo(), similar = false;
     var base = function (d) {
       return (!st.av || st.av === (d.st || (d.order ? 'order' : 'in'))) && (!st.brand || d.brand === st.brand) && (!st.model || d.model === st.model) &&
@@ -274,9 +277,9 @@
     if (st.sort === 'cheap') list.sort(function (a, b) { return ob(a, b) || pr(a) - pr(b); });
     else if (st.sort === 'exp') list.sort(function (a, b) { return ob(a, b) || pr(b) - pr(a); });
     else list.sort(function (a, b) { return a._i - b._i; });
-    grid.innerHTML = list.map(function (d) {
+    var total = list.length;
+    grid.innerHTML = list.slice(0, shown).map(function (d) {
       var tagTxt = { in: 'В наявності', soon: 'Незабаром у наявності', order: 'Під замовлення' }[d.st || (d.order ? 'order' : 'in')];
-      if ((d.st || 'in') === 'in' && !d.order && d.qty > 1) tagTxt = 'В наявності: ' + d.qty + ' шт.';
       var tag = '<span class="tag tag-' + (d.st || (d.order ? 'order' : 'in')) + '">' + tagTxt + '</span>';
       var facts = function (xs) { xs = xs.filter(Boolean); return xs.length ? '<ul class="card-facts">' + xs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : ''; };
       var price = d.uah ? '<div class="card-price"><b class="uah">' + sp(d.uah) + ' грн</b></div>' : d.price ? '<div class="card-price" data-usd="' + d.price + '">' + fmt(d.price) + '</div>' : '<div class="card-price card-price-order">Ціна за запитом</div>';
@@ -286,6 +289,12 @@
         '<div class="card-body"><h3>' + esc(d.name) + '</h3>' + facts([d.sl || d.side, d.light, d.years]) +
         (d.pn ? '<div class="card-pn">№ ' + esc(d.pn) + '</div>' : '') + price + '</div></a>';
     }).join('');
+    if (moreBtn) {
+      var left = total - shown;
+      moreBtn.hidden = left <= 0;
+      var sh = document.getElementById('shown'); sh.hidden = left <= 0;
+      sh.textContent = 'Показано ' + Math.min(shown, total) + ' з ' + total;
+    }
     var filtered = st.q || st.brand || st.side || st.model || st.av;
     document.getElementById('count').textContent = similar ? 'точного збігу немає — схожі парт-номери: ' + list.length : (filtered ? 'знайдено ' + list.length : '');
     var m = MODELS[st.model], label = m ? m.brand + ' ' + m.name : st.brand;
@@ -355,5 +364,5 @@
   }
   document.getElementById('finder-go').addEventListener('click', go);
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
-  if (st.q || st.brand || st.model) { render(); document.getElementById('catalog').scrollIntoView(); }
+  render(); if (st.q || st.brand || st.model) document.getElementById('catalog').scrollIntoView();
 })();

@@ -646,7 +646,7 @@ def main():
     shutil.copytree(SRC / "admin", OUT / "admin")
 
     # catalog for client-side filtering
-    keys = ("id", "name", "price", "uah", "pn", "brand", "model", "kind", "side", "light", "years", "type", "slug", "st", "sl", "qty")
+    keys = ("id", "name", "price", "uah", "pn", "brand", "model", "kind", "side", "light", "years", "type", "slug", "st", "sl")
     def pnorm(x):
         x = re.sub(r"[^0-9a-z]", "", x.lower())
         return x[1:] if re.match(r"^p\d{8}", x) else x
@@ -676,7 +676,7 @@ def main():
         return ('<ul class="card-facts">' + "".join(f"<li>{esc(x)}</li>" for x in xs) + "</ul>") if xs else ""
 
     def stag(st, qty=0):
-        t = ST_LABEL[st] if st != "in" or qty < 2 else f"В наявності: {qty} шт."
+        t = ST_LABEL[st]  # тільки є / немає, кількість не показуємо
         return f'<span class="tag tag-{st}">{t}</span>'
 
     # SSR cards (SEO + no-JS), JS re-renders on filter — markup must match card() in app.js
