@@ -47,8 +47,11 @@ section.wrap + section.wrap{padding-top:8px}
 .btn svg{width:20px;height:20px;flex:none}
 .btn-tg{background:var(--tg)} .btn-tg:hover{background:#1f9bdc}
 .btn-viber{background:var(--viber)} .btn-viber:hover{background:#6350e0}
-.btn-call,.btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
-.btn-call:hover,.btn-ghost:hover{border-color:var(--muted)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--muted)}
+.btn-call{background:var(--panel2);color:var(--text)}
+.btn-call:hover{background:#363d49}
+.btn-call svg{color:var(--beam)}
 .btn-book,.btn-amber,.btn-req{background:var(--beam);color:var(--ink);font-weight:700}
 .btn-book:hover,.btn-amber:hover,.btn-req:hover{background:var(--beam2)}
 .btn:disabled{opacity:.6;cursor:wait}
