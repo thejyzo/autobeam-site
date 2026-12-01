@@ -339,7 +339,9 @@ input[type=search]:focus,select:focus{outline:none;border-color:var(--beam)}
 .chips-wrap{flex-wrap:wrap;overflow:visible}
 a.chip{text-decoration:none;display:inline-block}
 .tbl-wrap{overflow-x:auto}
-.pn-table td,.pn-table th{white-space:nowrap}
+.pn-table td,.pn-table th{white-space:nowrap;padding-right:32px}
+.pn-table td:last-child,.pn-table th:last-child{padding-right:0}
+.pn-table th{width:auto}
 .brand-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .seo-q{margin:28px 0 0;border-top:1px solid var(--line);padding-top:12px}
 .seo-q summary{cursor:pointer;color:var(--muted);font-size:.88rem}
