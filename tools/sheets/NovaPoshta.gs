@@ -71,6 +71,7 @@ function npOnOpen() {
     .addItem('🔄 Оновити ТТН і статуси', 'npSync')
     .addItem('🙈 Пропустити вибрані рядки', 'npSkip')
     .addItem('↩️ Повернути пропущені (вибрані)', 'npUnskip')
+    .addItem('📞 Телефони отримувачів (вибрані рядки)', 'npShowPhones')
     .addSeparator()
     .addItem('🧾 Створити чек (вибраний рядок)', 'cbCreateForSelection') // з Checkbox.gs
     .addItem('↩️ Дозволити повторний чек (вибраний рядок)', 'cbForgetSelected')
@@ -488,4 +489,26 @@ function npNotify_(text) {
   const key = PropertiesService.getScriptProperties().getProperty('EBAY_FEED_KEY');
   if (!key) return false;
   try { return monitorSend_(key, text, ''); } catch (e) { console.warn('Telegram: ' + e); return false; }
+}
+
+
+// Меню «📞 Телефони отримувачів»: для вибраних рядків «Відправок НП» (або «Общей») — ТТН → телефон отримувача
+function npShowPhones() {
+  const ui = SpreadsheetApp.getUi();
+  const sh = SpreadsheetApp.getActiveSheet();
+  const col = sh.getName() === NP.SHEET ? NP.C_TTN : sh.getName() === NP.MAIN ? NP.M_P : 0;
+  if (!col) { ui.alert('Виділіть рядки на «Відправки НП» або в «Общей таблице».'); return; }
+  const ttns = [];
+  (sh.getActiveRangeList() ? sh.getActiveRangeList().getRanges() : [sh.getActiveRange()]).forEach(rg => {
+    sh.getRange(rg.getRow(), col, rg.getNumRows(), 1).getValues().forEach(r => {
+      const t = String(r[0]).replace(/\s/g, '');
+      if (/^\d{14}$/.test(t) && ttns.indexOf(t) < 0) ttns.push(t);
+    });
+  });
+  if (!ttns.length) { ui.alert('У виділених рядках немає ТТН.'); return; }
+  if (ttns.length > 40) { ui.alert('Виділіть не більше 40 ТТН за раз.'); return; }
+  const lines = ttns.map(t => t + '  →  ' + (cbRecipientPhone_(t) || 'не знайдено'));
+  const html = HtmlService.createHtmlOutput('<pre style="font:14px monospace;user-select:all">' + lines.join('\n') + '</pre>')
+    .setWidth(460).setHeight(Math.min(80 + 22 * lines.length, 600));
+  ui.showModalDialog(html, 'Телефони отримувачів');
 }
