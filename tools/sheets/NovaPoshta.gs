@@ -106,11 +106,31 @@ function npSync() {
     const main = ss.getSheetByName(NP.MAIN);
     const inMain = npMainIndex_(main);
     npLoadNew_(sh, inMain);
+    npRelinkNew_(sh, inMain);
     npFillPre_(sh, inMain);
     npTrack_(ss, sh, main, inMain);
   } finally {
     lock.releaseLock();
   }
+}
+
+// «Новий» рядок, чию ТТН ви вже вписали в P «Общей» вручну → «Вже в обліку (рядок N)» + рядок, позиція, передоплата
+function npRelinkNew_(sh, inMain) {
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const vals = sh.getRange(2, 1, last - 1, NP.NCOL).getValues();
+  vals.forEach((v, i) => {
+    if (String(v[NP.C_STATE - 1]) !== NP.S_NEW || v[NP.C_ROW - 1]) return;
+    const r = inMain.byTtn[String(v[NP.C_TTN - 1]).trim()];
+    if (!r) return;
+    const row = 2 + i, state = NP.S_HAVE + ' (рядок ' + r + ')';
+    sh.getRange(row, NP.C_OK).clearDataValidations().setValue('');
+    sh.getRange(row, NP.C_STATE).setValue(state);
+    sh.getRange(row, NP.C_ROW).setValue(r);
+    sh.getRange(row, NP.C_NAME).setValue(inMain.name[r] || '');
+    sh.getRange(row, NP.C_PRE).setValue(inMain.pre[r] || '');
+    npPaint_(sh, row, state);
+  });
 }
 
 // Передоплата (J) = Q «Общей таблицы» для всіх рядків, прив'язаних до рядка (оновлюється при кожній синхронізації)
