@@ -87,11 +87,19 @@ function monitorRun_() {
   queries.forEach(q => {
     const rows = groups[q];
     const maxLimit = Math.max.apply(null, rows.map(r => r.max)) * 2; // ×2 — щоб не пропустити пари (ліва + права)
-    const resp = UrlFetchApp.fetch(EB.FEED_URL + '?search=' + encodeURIComponent(q) + '&max=' + maxLimit, {
+    const search = sq => UrlFetchApp.fetch(EB.FEED_URL + '?search=' + encodeURIComponent(sq) + '&max=' + maxLimit, {
       headers: { 'X-AB-Key': key }, muteHttpExceptions: true,
     });
-    if (resp.getResponseCode() !== 200) { console.warn('Пошук «' + q + '»: ' + resp.getContentText().slice(0, 200)); return; }
-    const items = JSON.parse(resp.getContentText()).items || [];
+    // розширений запит (без марки, «mach-e» = «mache» = «mach e»); якщо eBay його не прийняв — звичайний
+    const wide = monitorQuery_(q);
+    let resp = search(wide), items = null;
+    if (resp.getResponseCode() === 200) items = JSON.parse(resp.getContentText()).items || [];
+    if (wide !== q && (!items || !items.length)) {
+      if (!items) console.warn('Пошук «' + wide + '»: ' + resp.getContentText().slice(0, 200));
+      resp = search(q);
+      items = resp.getResponseCode() === 200 ? JSON.parse(resp.getContentText()).items || [] : null;
+    }
+    if (!items) { console.warn('Пошук «' + q + '»: ' + resp.getContentText().slice(0, 200)); return; }
     // рядки на блоки / скло / корпуси / маски — для них «не фара в зборі» не відсіюємо
     const partsQ = rows.some(r => /блок|модул|скло|стекл|корпус|маск|lens|housing|module|ballast/i.test(r.name + ' ' + q));
 
@@ -132,6 +140,25 @@ function monitorRun_() {
   });
 
   monitorSeenSave_(fresh);
+}
+
+// Запит до eBay ширший за «Запити»: продавці часто не пишуть марку («2024 Cx90 Headlight», «Mustang Mach E …»)
+// і пишуть модель по-різному. Тому марку прибираємо (якщо лишається модель), а слово з дефісом шукаємо в усіх
+// написаннях через АБО: «mach-e» → «(mach-e, mache, mach)», «cx-90» → «(cx-90, cx90)». Зайве відсіює підбір позиції.
+function monitorQuery_(q) {
+  let s = ' ' + String(q).toLowerCase().replace(/\s+/g, ' ').trim() + ' ';
+  const brand = /\s(land rover|mercedes-benz|mercedes benz|mercedes|volkswagen|vw|chevrolet|chevy|ford|jeep|kia|honda|acura|toyota|mazda|nissan|audi|subaru|infiniti|lexus|hyundai|dodge|tesla)\s/;
+  const rest = s.replace(brand, ' ').trim().split(' ').filter(x => MON_GENERIC.indexOf(x) < 0);
+  // марку лишаємо, якщо без неї модель коротка або звичайне слово: «mazda 3», «lexus rx», «audi a3», «chevrolet bolt»
+  if (rest.length && rest.some(x => x.replace(/-/g, '').length >= 4 || /^[a-z]+-?\d+$|^[a-z]{2,}\d/.test(x) && x.replace(/-/g, '').length >= 3) &&
+      !rest.some(x => ['bolt'].indexOf(x) >= 0)) s = s.replace(brand, ' ');
+  return s.trim().split(' ').map(x => {
+    const m = x.match(/^([a-z]+)-([a-z0-9]+)$/);
+    if (!m) return x;
+    const v = [x, m[1] + m[2]];
+    if (m[1].length >= 4) v.push(m[1]);           // «mach» (але не «cx», «cr», «e»)
+    return '(' + v.join(', ') + ')';
+  }).join(' ');
 }
 
 // Яка увімкнена позиція підходить під назву лота. Повертає {label, max, minus} або null.
@@ -205,7 +232,7 @@ function monitorWarnMissing_(groups, key) {
 // Дрібна деталь, а не фара / ліхтар / ДХВ у зборі. Перевірено 30.11.2026 на всіх 241 купленому лоті «Входящих»
 // (жоден лот з фарою не відсіюється) і на прикладах «мимо» від власника: болти, гайки, кнопки світла, кришки,
 // прокладки, «Headlamp Components-…» від дилерів, підрульовий перемикач, датчик сонця.
-const MON_JUNK = /\b(switch(es)?|sensors?|clock ?spring|u-?nuts?|nuts?|(?<!chevy )(?<!chevrolet )bolts?(?! ?e?uv\b)(?! ev\b)|screws?|gaskets?|seals?|caps?|clips?|retainers?|grommets?|components?|wiring|harness(es)?|connectors?|plugs?|pigtails?|computer|ecu|bulbs?|motors?|actuators?|level(l)?ing|adjusters?|cables?|relays?|fuses?|wiper|steering|dash(board)?|interior|dome|map light|reading light|mirror|door|puddle|washer|nozzle|camera|radar|sunload|knob|dimmer|gauge|cluster|brackets?|mounts?|covers?|vent|cleaner)\b/;
+const MON_JUNK = /\b(switch(es)?|sensors?|clock ?spring|u-?nuts?|nuts?|(?<!chevy )(?<!chevrolet )bolts?(?![ -]?e?uv\b)(?![ -]?ev\b)|screws?|gaskets?|seals?|caps?|clips?|retainers?|grommets?|components?|wiring|harness(es)?|connectors?|plugs?|pigtails?|computer|ecu|bulbs?|motors?|actuators?|level(l)?ing|adjusters?|cables?|relays?|fuses?|wiper|steering|dash(board)?|interior|dome|map light|reading light|mirror|door|puddle|washer|nozzle|camera|radar|sunload|knob|dimmer|gauge|cluster|brackets?|mounts?|covers?|vent|cleaner)\b/;
 const MON_LAMP = /head ?lights?|head ?lamps?|tail ?lights?|tail ?lamps?|\bdrl\b|daytime running|fog ?(light|lamp)s?|signal (light|lamp)|marker (light|lamp)|\blamps?\b|\blights?\b|\bfaro\b/;
 function monitorJunk_(title) {
   const t = String(title).toLowerCase();

@@ -573,9 +573,18 @@ function ebayMatch_(title, itemId, names, hist, side) {
   // 2) збіг за маркою / моделлю / роками / стороною / типом
   const parsed = names.map(ebayParseName_);
   if (!t.brand) { // «2025 Tiguan headlight» — марку беремо з моделі, якщо вона однозначна
-    const br = {};
-    parsed.forEach(c => { if (c.brand && c.model[0] && c.model[0].length >= 3 && t.words.indexOf(' ' + c.model[0] + ' ') >= 0) br[c.brand] = true; });
+    // «Cx90 …», «CR V …», «Grand Cherokee …» (Grand — і в Jeep, і в Toyota Grand Highlander → вирішує вся модель)
+    const br = {}, full = {};
+    parsed.forEach(c => {
+      if (!c.brand || !c.model[0]) return;
+      const keys = [c.model[0]].concat(c.alt, c.model.filter(w => EB_STANDALONE.indexOf(w) >= 0));
+      // саме число («3», «6», «26») марку не визначає; «CX90», «A4», «RAV4» — визначає
+      if (!keys.some(w => (w.length >= 3 || /\d/.test(w)) && !/^\d+$/.test(w) && ebayHas_(t, w))) return;
+      br[c.brand] = true;
+      if (c.model.every((w, i) => ebayHas_(t, w) || c.alt.indexOf(w) >= 0 || i > 0 && t.n.indexOf(c.model[i - 1] + w) >= 0)) full[c.brand] = true;
+    });
     if (Object.keys(br).length === 1) t.brand = Object.keys(br)[0];
+    else if (Object.keys(full).length === 1) t.brand = Object.keys(full)[0];
   }
   const scored = [];
   parsed.forEach(c => {
@@ -583,6 +592,15 @@ function ebayMatch_(title, itemId, names, hist, side) {
     const s = ebayScore_(t, c);
     if (s !== null) scored.push({ n: n, s: s });
   });
+  // у назві лота уточнена модель («Grand Cherokee», «Prius Prime», «Rogue Sport», «Mustang Mach-E», «Atlas Cross Sport») —
+  // коротшу модель тієї ж марки («Cherokee», «Prius», «Rogue», «Mustang», «Atlas») не пропонуємо
+  const core = c => c.model.filter((w, i) => i === 0 || ebayCoreWord_(w, c));
+  const pmap = {}; parsed.forEach(c => pmap[c.name] = c);
+  const longer = scored.map(x => pmap[x.n]).filter(c => core(c).length > 1);
+  for (let i = scored.length - 1; i >= 0; i--) {
+    const c = pmap[scored[i].n], cc = core(c);
+    if (cc.length === 1 && longer.some(d => d.brand === c.brand && core(d).indexOf(cc[0]) >= 0)) scored.splice(i, 1);
+  }
   scored.sort((a, b) => b.s - a.s);
   const top = scored.filter(x => x.s >= scored[0].s - 1.5).slice(0, 4);
   const hint = (prevNames.length ? prevNames : top.map(x => x.n)).join(' | ');
@@ -602,6 +620,15 @@ function ebayNorm_(s) {
     .replace(/n-afs|non[\s-]?afs|w\/o\s*afs|without\s*afs|no\s*afs/g, ' nafs ')
     .replace(/bi-led/g, 'bi led')
     .replace(/\batlass\b/g, 'atlas')
+    .replace(/(^|[\s(\-–])['’](\d{2})\b/g, '$1$2')                                          // «'20-'23» → 20-23
+    .replace(/\b((?:19|20)?\d{2})\s*(?:to|thru|through|~)\s*((?:19|20)?\d{2})\b/g, '$1-$2') // «2020 to 2023», «2020~2023»
+    .replace(/\bmy\s?(20\d{2})\b|\b(20\d{2})\s?my\b/g, ' $1$2 ')                       // «MY2021»
+    .replace(/\b20(\d{2})\+/g, '$1+')                                                       // «2024+» = 24+
+    .replace(/\b([a-z]{2})[\s-]?series\b/g, '$1 series')                                  // «RX-Series»
+    .replace(/\b(rx|nx|es|is|gx|lx|ux|tx|rc|lc)(\d{3}[a-z]{0,2})\b/g, '$1 $2')             // Lexus «RX350h» → rx 350h
+    .replace(/\bmazda([36])\b/g, 'mazda $1')                                                  // «Mazda3», «Mazda6»
+    .replace(/\bc[\s-]?class\b/g, 'c300 c class')                                            // «C-Class» (W206) = наш C300
+    .replace(/\bland\s*rover\b/g, 'land rover').replace(/\brange\s*rover/g, 'range rover').replace(/\bmercedes\s*-?\s*benz\b/g, 'mercedes')
     .replace(/([a-z])-(?=[a-z0-9])/g, '$1');
 }
 
@@ -626,8 +653,8 @@ function ebayYears_(s) {
 
 function ebaySideOf_(s) {
   const n = ' ' + String(s).toLowerCase() + ' ';
-  const l = /\b(lh|left|driver|l\/h)\b|\bl\s+head(light|lamp)|левая|ліва|лівий|левый/.test(n);
-  const r = /\b(rh|right|passenger|r\/h)\b|\br\s+head(light|lamp)|правая|права|правий|правый/.test(n);
+  const l = /\b(lh|left|drivers?|l\/h)\b|\bl\s+head(light|lamp)|левая|ліва|лівий|левый/.test(n);
+  const r = /\b(rh|right|passengers?|r\/h)\b|\br\s+head(light|lamp)|правая|права|правий|правый/.test(n);
   if ((l && r) || /\b(pair|both sides|set of 2|set|lh\s*&\s*rh)\b/.test(n)) return 'LR';
   return l ? 'LH' : r ? 'RH' : '';
 }
@@ -637,10 +664,10 @@ function ebayKind_(s, isName) {
   if (/tail\s*light|taillight|tail\s*lamp|фонар/.test(n)) return 'tail';
   // ДХВ / протитуманка окремо (не фара). У назвах DATA «LED + DRL» — це фара з ДХВ, а «… DRL LH» без «+» — окреме ДХВ.
   if (isName ? (/\bdrl\b/.test(n) && !/\+\s*(led\s*)?drl/.test(n))
-             : (/daytime\s*running|\bdrl\b|fog\s*(light|lamp)/.test(n) && !/headl|head\s*lamp/.test(n))) return 'drl';
+             : (/daytime\s*running|\bdrl\b|fog\s*(light|lamp)/.test(n) && !/head\s*(l|lamp)/.test(n))) return 'drl';
   if (/\blens\b|стекло|скло/.test(n)) return 'lens';
   if (/housing|корпус/.test(n)) return 'housing';
-  if (/headl|head\s*lamp|фар/.test(n)) return 'head';
+  if (/head\s*(l|lamp)|фар/.test(n)) return 'head';
   if (/signal|turn\s*lamp/.test(n)) return 'signal';
   return '';
 }
@@ -653,7 +680,16 @@ function ebayBrand_(n) {
 
 function ebayParseTitle_(title) {
   const n = ebayNorm_(title);
-  return { n: n, c: n.replace(/[^a-z0-9а-яіїє]+/g, ''), words: ' ' + n.replace(/[^a-z0-9а-яіїє+]+/g, ' ') + ' ', brand: ebayBrand_(n), years: ebayYears_(n), side: ebaySideOf_(title), kind: ebayKind_(title) };
+  const tok = n.replace(/[^a-z0-9а-яіїє]+/g, ' ').trim().split(' ');
+  const joined = {}; // сусідні слова разом: «Mach E» → mache, «CR V» → crv, «Cx 90» → cx90, «C 300» → c300, «BZ 4X» → bz4x
+  for (let i = 0; i < tok.length; i++) { let j = tok[i]; for (let k = i + 1; k < Math.min(tok.length, i + 3); k++) { j += tok[k]; joined[j] = true; } }
+  return { n: n, joined: joined, words: ' ' + n.replace(/[^a-z0-9а-яіїє+]+/g, ' ') + ' ', brand: ebayBrand_(n), years: ebayYears_(n), side: ebaySideOf_(title), kind: ebayKind_(title) };
+}
+
+// Слово моделі є в назві лота: окремим словом; частиною довшого слова (лише від 4 літер: «MustangMachE», «SantaFe»);
+// або разом із сусіднім словом (02.12.2026: лот «Mustang Mach E» підбирався як звичайний Mustang, і бот його не надіслав).
+function ebayHas_(t, w) {
+  return t.words.indexOf(' ' + w + ' ') >= 0 || t.n.indexOf(w) >= 0 && w.length >= 4 || !!(t.joined && t.joined[w]);
 }
 
 function ebayParseName_(name) {
@@ -680,13 +716,30 @@ function ebayParseName_(name) {
 }
 
 // null = не підходить; інакше бал (більше — краще)
+// Слово моделі, без якого це інша модель (не код покоління на кшталт KL, WL, BM, B9, L405, 8Y і не необов'язкове уточнення).
+const EB_STANDALONE = ['mache', 'evoque']; // «Ford Mach-E» без «Mustang», «Evoque» без «Range Rover»
+const EB_OPTIONAL = ['kl', 'wl', 'wk', 'bm', 'bp', 'ev', 'juniper', 'legacy', 'series'];
+function ebayCoreWord_(w, c) {
+  return /^[a-z]+$/.test(w) && EB_OPTIONAL.indexOf(w) < 0 && c.alt.indexOf(w) < 0;
+}
+
 function ebayScore_(t, c) {
   if (!t.brand || c.brand !== t.brand || !c.model.length) return null;
   // модель: перше слово моделі обов'язкове; генераційні коди (70, BM, WK2, L405…) — бонус, якщо є
-  // «Mach E» = «Mach-E» = «MachE», «CX 5» = «CX-5»: слово моделі шукаємо й у назві без пробілів/дефісів (02.12.2026: лот «Mustang Mach E» підбирався як звичайний Mustang і бот його не надіслав)
-  const has = w => t.words.indexOf(' ' + w + ' ') >= 0 || (t.n.indexOf(w) >= 0 || (t.c || '').indexOf(w) >= 0) && w.length >= 4;
+  const has = w => ebayHas_(t, w);
   const altHit = c.alt.length && c.alt.some(has);
-  if (!has(c.model[0]) && !altHit) return null;
+  if (!has(c.model[0]) && !altHit && !c.model.some(w => EB_STANDALONE.indexOf(w) >= 0 && has(w))) return null;
+  // слово-назва моделі (не код покоління) обов'язкове: «Mustang» ≠ «Mustang Mach-E», «Prius» ≠ «Prius Prime»,
+  // «Rogue» ≠ «Rogue Sport», «Santa Cruz» ≠ «Santa Fe», «Model 3» ≠ «Model Y»
+  // (злите з попереднім словом теж рахується: «SantaFe», «ModelY»)
+  const hasAt = (w, i) => has(w) || i > 0 && t.n.indexOf(c.model[i - 1] + w) >= 0;
+  if (c.model.some((w, i) => i > 0 && ebayCoreWord_(w, c) && !hasAt(w, i))) return null;
+  // інший номер моделі: «Ioniq 6» ≠ «Ioniq 5»
+  if (c.model.some((w, i) => {
+    if (!i || !/^\d+$/.test(w)) return false;
+    const m = t.words.match(new RegExp(' ' + c.model[i - 1] + ' ?(\\d+) '));
+    return m && m[1] !== w;
+  })) return null;
   let s = 0;
   c.model.forEach((w, i) => {
     if (has(w)) s += 2;
