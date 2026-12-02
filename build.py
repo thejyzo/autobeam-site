@@ -129,7 +129,7 @@ def page(tpl_name, **kw):
         out = out.replace(f"assets/{a}\"", f"assets/{a}?v={VER}\"")
     for k, v in {**CFG, **kw}.items():
         out = out.replace("{{" + k + "}}", str(v))
-    return out
+    return out.replace("{{head_extra}}", "")
 
 MEDIA_DIR = Path(os.environ.get("AB_MEDIA", Path.home() / "autobeam.com.ua/www/media"))
 
@@ -748,6 +748,8 @@ def main():
         p = page("product_order.html", base="../", title=f"{o['name']} — {st_txt.lower()} | AutoBeam",
                  description=f"{o['name']} — оригінал зі США, {st_txt.lower()}. Підбір за VIN або парт-номером, гарантія 14 днів, доставка по Україні.", status=st_txt,
                  canonical=f"{CFG['site_url']}/fary/{o['slug']}.html", og_image=CFG["site_url"] + "/assets/og.png?v=2", jsonld=ld,
+                 # своїх фото немає — не даємо Google брати в прев'ю фото інших років зі «Схожих»
+                 head_extra='<meta name="robots" content="max-image-preview:none">',
                  name=esc(o["name"]), brand=esc(o["brand"]), mname=esc(o["mname"]), kind=esc(o["kind"]), years=esc(o["years"]), trim=esc(o["trim"]),
                  side=esc(o["side"] or "—"), model=o["model"], cta=contact_buttons("order"), pid=o["id"],
                  book_html=f'<button class="btn btn-book" type="button" data-req="price" data-part="{esc(o["name"])}">Дізнатися ціну й термін</button>',
