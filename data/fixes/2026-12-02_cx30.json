@@ -1,0 +1,12 @@
+[
+ {"match": {"id": "AB-0167", "key": "Mazda CX-30 23-26 LED LH"},
+  "set": {"key": "Mazda CX-30 24-26 LED AFS LH", "years": "2024–2026", "trim": "LED AFS", "pn": "DRVR-51-040", "pn_alt": ["DRVR-51-040B"], "title": "", "short": "", "avto_code": ""}},
+ {"match": {"id": "AB-0168", "key": "Mazda CX-30 23-26 LED RH"},
+  "set": {"key": "Mazda CX-30 24-26 LED RH", "years": "2024–2026", "pn": "DRVP-51-030A", "pn_alt": ["DRVP-51-030B"]}},
+ {"clone": {"id": "AB-0168", "key": "Mazda CX-30 24-26 LED RH"},
+  "set": {"key": "Mazda CX-30 24-26 LED LH", "side": "Ліва", "pn": "DRVP-51-040A", "pn_alt": ["DRVP-51-040B"], "title": "", "short": "", "avto_code": ""}},
+ {"match": {"id": "AB-0169", "key": "Mazda CX-30 20-22 LED LH"},
+  "set": {"key": "Mazda CX-30 20-23 LED LH", "years": "2020–2023"}},
+ {"match": {"id": "AB-0170", "key": "Mazda CX-30 20-22 LED RH"},
+  "set": {"key": "Mazda CX-30 20-23 LED RH", "years": "2020–2023"}}
+]
