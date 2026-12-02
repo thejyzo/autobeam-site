@@ -570,6 +570,41 @@
   }
  },
  {
+  "match": {
+   "id": "AB-0252",
+   "key": "Subaru Forester 25+ LED LH"
+  },
+  "set": {
+   "key": "Subaru Forester 25+ Full LED LH",
+   "trim": "Full LED",
+   "pn": "84002SL01B",
+   "pn_alt": [
+    "84002SL130"
+   ],
+   "avto_code": ""
+  }
+ },
+ {
+  "match": {
+   "id": "AB-0253",
+   "key": "Subaru Forester 25+ LED RH"
+  },
+  "set": {
+   "key": "Subaru Forester 25+ Full LED RH",
+   "trim": "Full LED"
+  }
+ },
+ {
+  "match": {
+   "id": "AB-0254",
+   "key": "Subaru Forester 25+ LED RH"
+  },
+  "set": {
+   "key": "Subaru Forester 25+ LED LH + RH",
+   "trim": "LED"
+  }
+ },
+ {
   "clone": {
    "id": "AB-0097",
    "key": "Honda Civic 22-26 LED Black RH"
