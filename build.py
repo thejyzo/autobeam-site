@@ -149,6 +149,7 @@ def aimg(u, size="1200x900"):
 ST_LABEL = {"in": "В наявності", "soon": "Незабаром у наявності", "order": "Під замовлення"}
 
 REDIRECTS = []   # (old pair slug, new slug) — pair pages replaced by single-side cards
+HIDDEN = []      # (slug, model slug) — cards hidden because nothing is in stock / on the way (owner 02.12.2026)
 PAIR_REPORT = []
 
 def pn_side(brand, num):
@@ -326,6 +327,11 @@ def load_db():
     for it in items:
         it["name"] = gender_name(it)
         it["sl"] = side_label(it["kind"], it["side"])
+    # власник 02.12.2026: на сайті лише те, що є (склад / ремонт / в дорозі); продане й «під замовлення» поки приховуємо.
+    # Повернути показ: "show_order": true у config.json.
+    if stock and not CFG.get("show_order"):
+        HIDDEN[:] = [(i["slug"], i.get("model") or "") for i in items if i["st"] == "order"]
+        items = [i for i in items if i["st"] != "order"]
     order_rank = {"in": 0, "soon": 1, "order": 2}
     items.sort(key=lambda x: (order_rank[x["st"]], 0 if x["photos"] else 1, x["brand"], x["name"]))
     return [i for i in items if i["photos"]], [i for i in items if not i["photos"]], bool(stock)
@@ -664,8 +670,10 @@ def main():
         for mname, rx, yrs in MODELS[b]:
             sl = mslug(b, mname); c = sum(x["model"] == sl and x["st"] == "in" for x in items); oc = sum(o["model"] == sl for o in orders)
             models_js[sl] = {"brand": b, "name": mname, "years": yrs, "aka": " ".join(ALIASES["brands"].get(b, []) + ALIASES["models"].get(b + "|" + mname, []))}
+            if HIDDEN and not any(x["model"] == sl for x in items + orders): continue   # модель без карток — не показуємо в меню
             lis.append(f'<li><button class="side-model{"" if c else " none"}" data-brand="{esc(b)}" data-model="{sl}">'
                        f'<b>{esc(mname)}</b><small>{yrs}</small><span>{str(c) + " в наявн." if c else "під замовлення"}</span></button></li>')
+        if not lis: continue
         side.append(f'<details class="side-brand" data-brand="{esc(b)}"><summary><b>{esc(b)}</b><span>{bc or ""}</span></summary><ul>{"".join(lis)}</ul></details>')
     sidebar = "\n".join(side)
     (OUT / "assets" / "catalog.js").write_text("window.CATALOG=" + json.dumps(slim, ensure_ascii=False) + ";window.MODELS=" + json.dumps(models_js, ensure_ascii=False) + ";window.SYN=" + json.dumps({"kinds": ALIASES["kinds"], "sides": ALIASES["sides"]}, ensure_ascii=False) + ";", encoding="utf-8")
@@ -774,6 +782,14 @@ def main():
                     og_image=CFG["site_url"] + "/assets/og.png?v=2", jsonld=ld_org, crumb=esc(ttl), content=content)
         (OUT / f"{slug}.html").write_text(html, encoding="utf-8")
 
+    # приховані картки: стара адреса веде на сторінку моделі (або на головну), щоб не було 404 з Google / OLX
+    for old, model in HIDDEN:
+        if (OUT / "fary" / f"{old}.html").exists(): continue
+        dest = f"{model}/" if model and (OUT / "fary" / model / "index.html").exists() else "../"
+        (OUT / "fary" / f"{old}.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+            f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}")</script>'
+            f'<a href="{dest}">Перейти</a>', encoding="utf-8")
     for old, new in REDIRECTS:
         if (OUT / "fary" / f"{old}.html").exists(): continue
         (OUT / "fary" / f"{old}.html").write_text(
@@ -790,7 +806,7 @@ def main():
         "\n".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>" for u in urls) + "\n</urlset>\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nDisallow: /admin/\nAllow: /\nSitemap: {CFG['site_url']}/sitemap.xml\n", encoding="utf-8")
     c = collections.Counter(i["st"] for i in items + orders)
-    print(f"Built {len(items)} cards with photos + {len(orders)} without; in={c['in']} soon={c['soon']} order={c['order']}; stock feed={'yes' if have_stock else 'no'} -> {OUT}")
+    print(f"Built {len(items)} cards with photos + {len(orders)} without; in={c['in']} soon={c['soon']} order={c['order']}; hidden={len(HIDDEN)}; stock feed={'yes' if have_stock else 'no'} -> {OUT}")
 
 if __name__ == "__main__":
     main()
