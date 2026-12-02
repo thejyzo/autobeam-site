@@ -65,6 +65,7 @@ function monitorRun_() {
   });
   let queries = Object.keys(groups).sort();
   if (!queries.length) return;
+  monitorWarnMissing_(groups, key);
 
   // частота від кількості запитів: 3 запити — кожні 2 хв, 17 — кожні 6 хв (щоб уміститися в 5 000 пошуків/добу)
   const props = PropertiesService.getScriptProperties();
@@ -103,7 +104,7 @@ function monitorRun_() {
       if (monitorAftermarket_(title, it.condition)) return; // аналог / Китай — не надсилаємо, лише OEM
       const total = Math.round((it.price + (it.ship || 0)) * 100) / 100;
 
-      const hit = monitorWhich_(title, rows, dataNames);
+      const hit = monitorWhich_(title, rows, dataNames, q);
       if (!hit) return;
       if (hit.minus.some(w => tl.indexOf(w) >= 0)) return;
       if (total > hit.max) return;
@@ -134,14 +135,16 @@ function monitorRun_() {
 }
 
 // Яка увімкнена позиція підходить під назву лота. Повертає {label, max, minus} або null.
-function monitorWhich_(title, rows, dataNames) {
+function monitorWhich_(title, rows, dataNames, q) {
   // окреме ДХВ / протитуманка: якщо в DATA-рядках запиту немає окремого ДХВ — шукаємо як фару, але з позначкою
   const drlRows = rows.filter(r => r.data && ebayKind_(r.name, true) === 'drl');
   if (ebayKind_(title) === 'drl' && !drlRows.length) {
-    const h = monitorWhich_(title + ' headlight', rows, dataNames);
+    const h = monitorWhich_(title + ' headlight', rows, dataNames, q);
     return h ? Object.assign(h, { label: '💡 ДХВ / не фара — ' + h.label }) : null;
   }
-  const free = rows.filter(r => !r.data);
+  // рядки не з DATA (або перейменовані) — лише якщо лот справді про ту модель / бік / роки (02.12.2026: на «Mazda CX-5 26+ LH»
+  // прийшла протитуманка Mazda 6 2011-2017, бо після перейменування в DATA рядок перевірявся тільки за запитом і ціною)
+  const free = rows.filter(r => !r.data && monitorFreeOk_(title, q, r.name));
   // без року в назві лота не відрізнити старе покоління від потрібного (Escape 17–19 vs 23+) — такі лоти не шлемо,
   // якщо позиція з роками (власник 23.11: «старі ескейпи, не потрібно»). Рядки без позиції DATA — як і раніше.
   if (!ebayYears_(title).length && rows.some(r => r.data && ebayYears_(r.name).length)) {
@@ -166,6 +169,37 @@ function monitorWhich_(title, rows, dataNames) {
     return { label: f.name, max: f.max, minus: f.minus };
   }
   return null;
+}
+
+// Лот підходить рядку без позиції DATA: усі слова моделі із запиту є в назві (cx-5 = cx5 = cx 5), бік не протилежний,
+// роки перетинаються (якщо є і там, і там), для запиту на фару — не окрема протитуманка / ДХВ.
+const MON_GENERIC = ['headlight', 'headlights', 'headlamp', 'headlamps', 'head', 'light', 'lights', 'lamp', 'lamps', 'oem', 'led', 'front', 'assembly', 'tail'];
+function monitorFreeOk_(title, q, name) {
+  const t = String(title).toLowerCase(), tc = t.replace(/[\s\-_.\/]/g, '');
+  const words = String(q || '').toLowerCase().split(/\s+/).filter(w => w && MON_GENERIC.indexOf(w) < 0);
+  if (words.some(w => tc.indexOf(w.replace(/[\-_.\/]/g, '')) < 0)) return false;
+  const side = ebaySideOf_(name), ts = ebaySideOf_(title);
+  if (side && ts && ts !== 'LR' && ts !== side) return false;
+  const ny = ebayYears_(name), ty = ebayYears_(title);
+  if (ny.length && ty.length && !ty.some(y => ny.indexOf(y) >= 0)) return false;
+  if (/head\s*light|headlamp/.test(String(q)) && ebayKind_(title) === 'drl') return false;
+  return true;
+}
+
+// Увімкнений рядок «Запитів» з назвою як у DATA (… LH / … RH), але такої позиції в DATA немає — найчастіше після
+// перейменування в DATA. Повідомляємо в Telegram раз на добу, щоб оновили «Запити».
+function monitorWarnMissing_(groups, key) {
+  const names = {};
+  Object.keys(groups).forEach(q => groups[q].forEach(r => { if (!r.data && /\b(lh|rh)\s*$/i.test(r.name)) names[r.name] = true; }));
+  const list = Object.keys(names);
+  const props = PropertiesService.getScriptProperties();
+  const sig = list.sort().join('|'), today = Utilities.formatDate(new Date(), 'Europe/Kiev', 'yyyy-MM-dd');
+  if (!list.length) { props.deleteProperty('MON_WARN'); return; }
+  if (props.getProperty('MON_WARN') === today + '#' + sig) return;
+  props.setProperty('MON_WARN', today + '#' + sig);
+  monitorSend_(key, '⚠️ У «Запитах» увімкнені позиції, яких немає в DATA (перейменували?):\n' +
+    list.map(n => '• ' + monitorEsc_(n)).join('\n') +
+    '\nПоки не оновите назву, бот шле по них лише лоти з тією ж моделлю, боком і роками.');
 }
 
 // Дрібна деталь, а не фара / ліхтар / ДХВ у зборі. Перевірено 30.11.2026 на всіх 241 купленому лоті «Входящих»
