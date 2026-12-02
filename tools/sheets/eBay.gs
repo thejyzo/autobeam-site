@@ -653,7 +653,7 @@ function ebayBrand_(n) {
 
 function ebayParseTitle_(title) {
   const n = ebayNorm_(title);
-  return { n: n, words: ' ' + n.replace(/[^a-z0-9а-яіїє+]+/g, ' ') + ' ', brand: ebayBrand_(n), years: ebayYears_(n), side: ebaySideOf_(title), kind: ebayKind_(title) };
+  return { n: n, c: n.replace(/[^a-z0-9а-яіїє]+/g, ''), words: ' ' + n.replace(/[^a-z0-9а-яіїє+]+/g, ' ') + ' ', brand: ebayBrand_(n), years: ebayYears_(n), side: ebaySideOf_(title), kind: ebayKind_(title) };
 }
 
 function ebayParseName_(name) {
@@ -683,7 +683,8 @@ function ebayParseName_(name) {
 function ebayScore_(t, c) {
   if (!t.brand || c.brand !== t.brand || !c.model.length) return null;
   // модель: перше слово моделі обов'язкове; генераційні коди (70, BM, WK2, L405…) — бонус, якщо є
-  const has = w => t.words.indexOf(' ' + w + ' ') >= 0 || t.n.indexOf(w) >= 0 && w.length >= 4;
+  // «Mach E» = «Mach-E» = «MachE», «CX 5» = «CX-5»: слово моделі шукаємо й у назві без пробілів/дефісів (02.12.2026: лот «Mustang Mach E» підбирався як звичайний Mustang і бот його не надіслав)
+  const has = w => t.words.indexOf(' ' + w + ' ') >= 0 || (t.n.indexOf(w) >= 0 || (t.c || '').indexOf(w) >= 0) && w.length >= 4;
   const altHit = c.alt.length && c.alt.some(has);
   if (!has(c.model[0]) && !altHit) return null;
   let s = 0;
