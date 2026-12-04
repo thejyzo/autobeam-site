@@ -610,7 +610,8 @@ function ebayMatch_(title, itemId, names, hist, side) {
 }
 
 const EB_BRANDS = ['ford', 'jeep', 'kia', 'honda', 'acura', 'toyota', 'mazda', 'nissan', 'audi', 'volkswagen', 'subaru', 'infiniti', 'lexus',
-  'hyundai', 'dodge', 'land rover', 'chevrolet', 'mercedes', 'tesla'];
+  'hyundai', 'dodge', 'land rover', 'chevrolet', 'mercedes', 'tesla', 'bmw',
+  'genesis', 'lincoln', 'cadillac', 'gmc', 'buick', 'chrysler', 'volvo', 'porsche', 'mitsubishi', 'rivian', 'polestar'];
 const EB_BRAND_ALIAS = { 'vw': 'volkswagen', 'chervrolet': 'chevrolet', 'chevy': 'chevrolet', 'mercedes-benz': 'mercedes', 'mercedes benz': 'mercedes', 'range rover': 'land rover' };
 const EB_TECH = ['halogen', 'xenon', 'led', 'full', 'afs', 'nafs', 'drl', 'bi', 'base', 'premium', 'auto', 'silver', 'black', 'upper', 'lower',
   'xle', 'xse', 'sx', 'limited', 'titanium', 'center'];

@@ -147,7 +147,7 @@ function monitorRun_() {
 // написаннях через АБО: «mach-e» → «(mach-e, mache, mach)», «cx-90» → «(cx-90, cx90)». Зайве відсіює підбір позиції.
 function monitorQuery_(q) {
   let s = ' ' + String(q).toLowerCase().replace(/\s+/g, ' ').trim() + ' ';
-  const brand = /\s(land rover|mercedes-benz|mercedes benz|mercedes|volkswagen|vw|chevrolet|chevy|ford|jeep|kia|honda|acura|toyota|mazda|nissan|audi|subaru|infiniti|lexus|hyundai|dodge|tesla)\s/;
+  const brand = /\s(land rover|mercedes-benz|mercedes benz|mercedes|volkswagen|vw|chevrolet|chevy|ford|jeep|kia|honda|acura|toyota|mazda|nissan|audi|subaru|infiniti|lexus|hyundai|dodge|tesla|bmw|genesis|lincoln|cadillac|gmc|buick|chrysler|volvo|porsche|mitsubishi|rivian|polestar)\s/;
   const rest = s.replace(brand, ' ').trim().split(' ').filter(x => MON_GENERIC.indexOf(x) < 0);
   // марку лишаємо, якщо без неї модель коротка або звичайне слово: «mazda 3», «lexus rx», «audi a3», «chevrolet bolt»
   if (rest.length && rest.some(x => x.replace(/-/g, '').length >= 4 || /^[a-z]+-?\d+$|^[a-z]{2,}\d/.test(x) && x.replace(/-/g, '').length >= 3) &&
