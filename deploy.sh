@@ -21,6 +21,7 @@ fi
 [ -f "$DATA/products.sqlite" ] || php "$REPO/server/import_products.php"
 [ -f "$DATA/data_keys.json" ] || cp "$REPO/data/data_keys.json" "$DATA/"
 php "$REPO/server/stock.php" || true
+php "$REPO/tools/novapay_poll.php" || true   # NovaPay → бот «Каса» (якщо налаштовано)
 [ -f "$DATA/publish" ] && NEED="$NEED publish"
 # rebuild when today's rate changes (prices in HTML and feeds must match what the browser shows)
 RATE_NOW=$(cat "$WWW/rate.json" 2>/dev/null | sed -n 's/.*"rate":\([0-9.]*\).*/\1/p')

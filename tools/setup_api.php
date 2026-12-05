@@ -5,6 +5,7 @@
 //          php ~/autobeam_repo/tools/setup_api.php sheets  — ключ для Google-таблиці («Входящие операции» читає покупки eBay)
 //          php ~/autobeam_repo/tools/setup_api.php monitor — Telegram-бот монітора нових лотів eBay
 //          php ~/autobeam_repo/tools/setup_api.php mono    — monobank ФОП → webhook → Telegram-бот «Каса» (надходження)
+//          php ~/autobeam_repo/tools/setup_api.php novapay — NovaPay ФОП (Бізнес-кабінет API) → бот «Каса» (опитування, tools/novapay_poll.php)
 // Ключі зберігаються в ~/autobeam_secrets.php (права 600), поза сайтом.
 
 if (PHP_SAPI !== 'cli') exit("Тільки з консолі\n");
@@ -174,4 +175,57 @@ if ($what === 'mono') {
   exit;
 }
 
-echo "Вкажіть: olx, ebay, sheets, monitor або mono\n";
+if ($what === 'novapay') {
+  // NovaPay Бізнес-кабінет API (лише читання) → tools/novapay_poll.php → той самий бот «Каса».
+  // Refresh Token і сертифікат генеруються в Бізнес-хабі: Система → Налаштування → API → Генерація Refresh Token.
+  if (empty($cfg['tg_kasa_token']) || empty($cfg['tg_kasa_chat'])) exit("Спершу підключіть бот «Каса»: php ~/autobeam_repo/tools/setup_api.php mono\n");
+  require __DIR__ . '/novapay_lib.php';
+  $login = ask('Логін Бізнес-кабінету NovaPay (Enter = залишити збережений)', false);
+  if ($login === '') $login = $cfg['novapay_login'] ?? '';
+  if ($login === '') exit("Потрібен логін. Нічого не змінено.\n");
+  $rt = ask('Refresh Token з Бізнес-хабу');
+  if (strlen($rt) < 16) exit("Не схоже на Refresh Token. Нічого не змінено.\n");
+  echo "Вставте сертифікат (від -----BEGIN до -----END … KEY-----) і натисніть Enter:\n";
+  $cert = '';
+  while (($line = fgets(STDIN)) !== false) {
+    $line = rtrim($line, "\r\n");
+    if (trim($line) === '' && $cert === '') continue;
+    $cert .= $line . "\n";
+    if (strpos($line, '-----END') !== false) break;
+  }
+  $cert = trim($cert);
+  if (strpos($cert, '-----BEGIN') === false || strpos($cert, '-----END') === false) exit("Не схоже на сертифікат. Нічого не змінено.\n");
+
+  $st = np_state_load();
+  $st['refresh_token'] = $rt; $st['public_certificate'] = $cert; unset($st['jwt'], $st['jwt_until']);
+  np_state_save($st);
+  try {
+    $jwt = np_jwt($login, true);
+    $clients = np_call('GetClientsList', ['jwt' => $jwt]);
+    $accs = [];
+    foreach ($clients->clients->Clients as $c) {
+      echo "Підприємство: {$c->name}\n";
+      $al = np_call('GetAccountsList', ['jwt' => $jwt, 'client_id' => (string) $c->id]);
+      foreach ($al->accounts->Accounts as $a) {
+        echo "  - {$a->currency} …" . substr((string) $a->IBAN, -7) . " {$a->statuscode}\n";
+        if ((string) $a->currency === 'UAH' && (int) $a->status === 1) $accs[(string) $a->id] = ['iban' => (string) $a->IBAN, 'label' => 'ФОП NovaPay · А'];
+      }
+    }
+  } catch (Exception $x) {
+    exit("NovaPay не прийняв дані: " . $x->getMessage() . "\nЯкщо токен уже використано — згенеруйте новий у Бізнес-хабі і повторіть.\n");
+  }
+  if (!$accs) exit("Активного гривневого рахунку не знайдено. Перевірте, що при генерації токена вибрано ФОП.\n");
+  if (count($accs) > 1) { $i = 1; foreach ($accs as $id => $a) $accs[$id]['label'] .= ' #' . $i++; }
+  $cfg['novapay_login'] = $login;
+  $cfg['novapay_accounts'] = $accs;
+  save($file, $cfg);
+  echo "Позначаю вже наявні платежі як бачені (щоб бот не надіслав старі)...\n";
+  passthru('php ' . escapeshellarg(__DIR__ . '/novapay_poll.php') . ' --init', $rc);
+  if ($rc !== 0) exit("Збережено, але перший запит виписки не вдався — напишіть мені текст помилки.\n");
+  require_once __DIR__ . '/ebay_lib.php';
+  tg_send($cfg['tg_kasa_token'], $cfg['tg_kasa_chat'], "✅ NovaPay підключено.\nСюди приходитимуть надходження на: " . implode(', ', array_column($accs, 'label')) . ' (перевірка кожні 5–15 хв).');
+  echo "Готово: NovaPay підключено, у бот надіслано тестове повідомлення.\n";
+  exit;
+}
+
+echo "Вкажіть: olx, ebay, sheets, monitor, mono або novapay\n";
