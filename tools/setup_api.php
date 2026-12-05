@@ -4,6 +4,7 @@
 //          php ~/autobeam_repo/tools/setup_api.php ebay    — eBay Trading API (App ID, Dev ID, Cert ID, User token) + перевірка
 //          php ~/autobeam_repo/tools/setup_api.php sheets  — ключ для Google-таблиці («Входящие операции» читає покупки eBay)
 //          php ~/autobeam_repo/tools/setup_api.php monitor — Telegram-бот монітора нових лотів eBay
+//          php ~/autobeam_repo/tools/setup_api.php mono    — monobank ФОП → webhook → Telegram-бот «Каса» (надходження)
 // Ключі зберігаються в ~/autobeam_secrets.php (права 600), поза сайтом.
 
 if (PHP_SAPI !== 'cli') exit("Тільки з консолі\n");
@@ -113,4 +114,64 @@ if ($what === 'monitor') {
   exit;
 }
 
-echo "Вкажіть: olx, ebay, sheets або monitor\n";
+if ($what === 'mono') {
+  // monobank (особистий API, лише читання) → webhook src/api/mono.php → Telegram-бот «Каса».
+  // Повторний запуск: можна лишити старий токен/бот (Enter) і лише перевстановити webhook.
+  $mono = function ($method, $path, $tok, $body = null) {
+    $ctx = stream_context_create(['http' => ['method' => $method, 'timeout' => 20, 'ignore_errors' => true,
+      'header' => "X-Token: $tok\r\nContent-Type: application/json\r\n", 'content' => $body === null ? '' : json_encode($body)]]);
+    $r = @file_get_contents("https://api.monobank.ua$path", false, $ctx);
+    preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m);
+    return [(int) ($m[1] ?? 0), json_decode((string) $r, true), (string) $r];
+  };
+  $tok = ask('Токен monobank (api.monobank.ua; Enter = залишити збережений)');
+  if ($tok === '') $tok = $cfg['mono_token'] ?? '';
+  if (strlen($tok) < 30) exit("Не схоже на токен monobank. Нічого не змінено.\n");
+  [$code, $info, $raw] = $mono('GET', '/personal/client-info', $tok);
+  if ($code !== 200 || empty($info['accounts'])) exit("monobank не прийняв токен (HTTP $code): " . substr($raw, 0, 200) . "\nЯкщо «Too many requests» — зачекайте хвилину. Нічого не змінено.\n");
+  echo "Власник: {$info['name']}\nРахунки:\n";
+  $fop = [];
+  foreach ($info['accounts'] as $a) {
+    $cur = [980 => 'UAH', 840 => 'USD', 978 => 'EUR'][$a['currencyCode']] ?? $a['currencyCode'];
+    $tail = !empty($a['iban']) ? '…' . substr($a['iban'], -7) : '';
+    $pan = !empty($a['maskedPan'][0]) ? $a['maskedPan'][0] : '';
+    echo "  - {$a['type']} $cur $tail $pan\n";
+    if ($a['type'] === 'fop' && (int) $a['currencyCode'] === 980) $fop[$a['id']] = 'ФОП Monobank · А';
+  }
+  if (!$fop) exit("Гривневого рахунку ФОП серед рахунків немає. Нічого не змінено.\n");
+  if (count($fop) > 1) { $i = 1; foreach ($fop as $id => $l) $fop[$id] = "$l #" . $i++; }
+  echo "Сповіщення будуть для: " . implode(', ', $fop) . "\n";
+
+  $bt = ask('Токен бота «Каса» від @BotFather (Enter = залишити збережений)');
+  if ($bt === '') $bt = $cfg['tg_kasa_token'] ?? '';
+  if (!preg_match('/^\d+:[A-Za-z0-9_-]{30,}$/', $bt)) exit("Не схоже на токен бота. Нічого не змінено.\n");
+  $me = json_decode((string) @file_get_contents("https://api.telegram.org/bot$bt/getMe"), true);
+  if (empty($me['ok'])) exit("Telegram не прийняв токен бота. Нічого не змінено.\n");
+  $chat = ($bt === ($cfg['tg_kasa_token'] ?? '')) ? ($cfg['tg_kasa_chat'] ?? null) : null;
+  if (!$chat) {
+    echo "Бот @{$me['result']['username']} знайдено.\nВідкрийте його в Telegram, натисніть «Start», потім поверніться сюди і натисніть Enter.";
+    fgets(STDIN);
+    $up = json_decode((string) @file_get_contents("https://api.telegram.org/bot$bt/getUpdates"), true);
+    foreach (array_reverse($up['result'] ?? []) as $u) { $c = $u['message']['chat']['id'] ?? ($u['my_chat_member']['chat']['id'] ?? null); if ($c) { $chat = $c; break; } }
+    if (!$chat) exit("Не бачу повідомлення боту. Натисніть Start у боті і запустіть команду ще раз.\n");
+  }
+
+  $cfg['mono_token'] = $tok;
+  $cfg['mono_accounts'] = $fop;
+  $cfg['tg_kasa_token'] = $bt;
+  $cfg['tg_kasa_chat'] = $chat;
+  if (empty($cfg['mono_hook_key'])) $cfg['mono_hook_key'] = bin2hex(random_bytes(16));
+  save($file, $cfg);
+
+  $url = 'https://autobeam.com.ua/api/mono.php?k=' . $cfg['mono_hook_key'];
+  $check = @file_get_contents($url);
+  if (trim((string) $check) !== 'ok') exit("Збережено, але адреса webhook ще не відповідає (сайт не оновився?). Запустіть ./deploy.sh force і повторіть команду (Enter, Enter).\n");
+  [$code, , $raw] = $mono('POST', '/personal/webhook', $tok, ['webHookUrl' => $url]);
+  if ($code !== 200) exit("Збережено, але monobank не встановив webhook (HTTP $code): " . substr($raw, 0, 200) . "\nЗачекайте хвилину і повторіть команду (Enter, Enter).\n");
+  require __DIR__ . '/ebay_lib.php';
+  tg_send($bt, $chat, "✅ AutoBeam Каса підключено.\nСюди приходитимуть надходження на: " . implode(', ', $fop) . '.');
+  echo "Готово: webhook встановлено, у бот надіслано тестове повідомлення.\n";
+  exit;
+}
+
+echo "Вкажіть: olx, ebay, sheets, monitor або mono\n";
