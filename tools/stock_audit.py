@@ -84,11 +84,18 @@ for it in sorted(items, key=lambda x: (x["brand"], x["name"])):
         L["no_photos"].append(line)
     if it["st"] in ("in", "soon") and not it.get("key"):
         L["no_key"].append(line)
+    # сторона картки не збігається зі стороною позиції DATA (статус береться не з тієї фари)
+    k = build.nkey(it.get("key"))
+    if k and "lh + rh" not in k and it["side"] in ("Ліва", "Права"):
+        want = "lh" if it["side"] == "Ліва" else "rh"
+        if re.search(r"\b(lh|rh)\b", k) and not re.search(r"\b" + want + r"\b", k):
+            L["side_mismatch"].append(line)
 
 # 3) кілька карток на сайті на одну позицію DATA (одна з них, можливо, зайва або це різні комплектації)
 for k, its in sorted(by_key.items()):
     vis = [x for x in its if x["st"] != "order"]
-    if len(vis) > 1:
+    # ліва і права, згенеровані з однієї парної картки, — не дублі
+    if len({x.get("pair_of") or x["id"] for x in vis}) > 1:
         L["dup_key"].append("  {}: {}".format(stock.get(k, [0, 0, 0, k])[3], ", ".join("{} ({})".format(x["id"], ST[x["st"]]) for x in vis)))
 
 # 4) активні оголошення OLX, не прив'язані до жодної картки (у т.ч. архівної)
@@ -103,6 +110,7 @@ SECTIONS = [
     ("in_not_olx", "На сайті «в наявності», але на OLX оголошення неактивне або немає"),
     ("olx_active_not_stock", "OLX активне, а за таблицею залишку немає (продано? не та позиція DATA?)"),
     ("olx_unlinked", "Активні оголошення OLX без картки на сайті"),
+    ("side_mismatch", "Сторона картки ≠ сторона позиції DATA (наявність береться з іншої фари)"),
     ("dup_key", "Кілька карток на сайті на одну позицію DATA"),
     ("no_key", "Картка показується, але без позиції DATA (статус вручну)"),
     ("no_photos", "Показується без фото"),
