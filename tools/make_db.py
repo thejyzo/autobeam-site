@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT))
 import build  # reuse MODELS, mslug, parse()
 
 FIX = [("Chervrolet", "Chevrolet"), ("Atlass", "Atlas"), ("Grand_Highlander", "Grand Highlander")]
-BODY = r"\b(BM|BP|B8\.5|B9\.5|B9|8Y|L462|L405|KL|WK2|WL|W257|W206|NMS2|B9 NMS2|Juniper)\b"
+BODY = r"\b(BM|BP|B8\.5|B9\.5|B9|8Y|L462|L405|KL|WK2|WL|W257|W206|NMS2|B9 NMS2|Juniper|U11)\b"
 TRIM_TR = [(r"\bN-AFS\b", "без AFS"), (r"\bhalogen\b", "Галоген"), (r"\bxenon\b", "Ксенон"), (r"\bBLACK\b", "чорна маска"),
            (r"\bSILVER\b", "срібна маска"), (r"upper \+ lower", "верх + низ"), (r"\bBASE AUTO\b", "Base (авто-коректор)"),
            (r"\bBASE\b", "Base"), (r"\bPREMIUM\b", "Premium / Summit"), (r"\bFULL\b", "Full")]

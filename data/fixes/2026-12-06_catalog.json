@@ -1,0 +1,518 @@
+[
+ {
+  "key": "Acura MDX 22-26 LED RH",
+  "card": "AB-0106",
+  "olx": "940793307",
+  "pair": false
+ },
+ {
+  "key": "Audi A3 8Y 25-26 Full LED RH",
+  "card": "AB-0205",
+  "olx": "915380479",
+  "pair": false
+ },
+ {
+  "key": "Audi A4 B9.5 20-25 RH",
+  "card": "AB-0210-R",
+  "olx": "925439808",
+  "pair": true
+ },
+ {
+  "key": "Audi E-Tron 19-23 LED LH",
+  "card": "AB-0211",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "BMW X1 U11 23-26 LED LH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Ford Edge 15-18 Halogen RH",
+  "card": "AB-0026",
+  "olx": "921691689",
+  "pair": false
+ },
+ {
+  "key": "Ford Edge 19-24 Bi-LED LH",
+  "card": "AB-0032",
+  "olx": "919876762",
+  "pair": false
+ },
+ {
+  "key": "Ford Edge 19-24 Black LH",
+  "card": "AB-0031-L",
+  "olx": "914942498",
+  "pair": true
+ },
+ {
+  "key": "Ford Edge 19-24 Black RH",
+  "card": "AB-0031-R",
+  "olx": "914942498",
+  "pair": true
+ },
+ {
+  "key": "Ford Edge 19-24 Silver LH",
+  "card": "AB-0027",
+  "olx": "902466649",
+  "pair": false
+ },
+ {
+  "key": "Ford Escape 20-22 Halogen LH",
+  "card": "AB-0009",
+  "olx": "917543090",
+  "pair": false
+ },
+ {
+  "key": "Ford Escape 20-22 Titanium Full LED LH",
+  "card": "AB-0014",
+  "olx": "908641931",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 20-22 Titanium Full LED RH",
+  "card": "AB-0015",
+  "olx": "908641931",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ Full LED LH",
+  "card": "AB-0019",
+  "olx": "899455446",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ Full LED RH",
+  "card": "AB-0020",
+  "olx": "899455446",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ LED LH",
+  "card": "AB-0017",
+  "olx": "927818565",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ LED RH",
+  "card": "AB-0018",
+  "olx": "927818565",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ ФОНАРЬ LH",
+  "card": "AB-0023-L",
+  "olx": "ID10skAZ",
+  "pair": true
+ },
+ {
+  "key": "Ford Escape 23+ ФОНАРЬ RH",
+  "card": "AB-0024",
+  "olx": "ID10skAZ",
+  "pair": true
+ },
+ {
+  "key": "Ford F-150 Lightning 22-25 LED LH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Ford Fusion 17-20 LED LH",
+  "card": "AB-0037",
+  "olx": "903660071",
+  "pair": false
+ },
+ {
+  "key": "Ford Fusion 17-20 LED RH",
+  "card": "AB-0036",
+  "olx": "921690111",
+  "pair": false
+ },
+ {
+  "key": "Ford Mustang Mach-E 20-23 LED LH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Ford Mustang Mach-E 20-23 LED RH",
+  "card": "AB-0041",
+  "olx": "919512029",
+  "pair": false
+ },
+ {
+  "key": "Ford Mustang Mach-E 24-26 LED RH",
+  "card": "AB-0043",
+  "olx": "936301700",
+  "pair": false
+ },
+ {
+  "key": "Ford Mustang Mach-E 24-26 LED LH",
+  "card": "AB-0042",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Honda Accord 18-22 FULL LED LH",
+  "card": "AB-0089",
+  "olx": "922884772",
+  "pair": false
+ },
+ {
+  "key": "Honda Accord 23-25 LED LH",
+  "card": "AB-0093",
+  "olx": "926373730",
+  "pair": false
+ },
+ {
+  "key": "Honda Civic 22-26 LED Black LH",
+  "card": "AB-0324",
+  "olx": "ID107zf1",
+  "pair": true
+ },
+ {
+  "key": "Honda CR-V 17-22 Halogen RH",
+  "card": "AB-0100",
+  "olx": "929568032",
+  "pair": false
+ },
+ {
+  "key": "Honda CR-V 23-25 LED + DRL LH",
+  "card": "AB-0101-L",
+  "olx": "930500944",
+  "pair": true
+ },
+ {
+  "key": "Honda CR-V 23-25 LED + DRL RH",
+  "card": "AB-0101-R",
+  "olx": "930500944",
+  "pair": true
+ },
+ {
+  "key": "Honda Insight 19-22 LED RH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Honda Pilot 23-26 LED LH",
+  "card": "AB-0103",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Honda Prologue 24-26 LED LH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Kona 24-26 Full LED RH",
+  "card": "AB-0276",
+  "olx": "929568307",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Kona 24-26 LED LH",
+  "card": "AB-0275",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Kona 24-26 LED RH",
+  "card": "AB-0323",
+  "olx": "942116001",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Palisade 20-22 LED RH",
+  "card": "AB-0286",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Santa Fe 21-23 LED RH",
+  "card": "AB-0279",
+  "olx": "932443256",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Santa Fe 21-23 Full LED RH",
+  "card": "AB-0278",
+  "olx": "940792478",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Santa Fe LED 24-26 LH",
+  "card": "AB-0280",
+  "olx": "938295041",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Santa Fe 24-26 LED 360 RH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Sonata 24-25 LED RH",
+  "card": "AB-0284",
+  "olx": "942114248",
+  "pair": false
+ },
+ {
+  "key": "Hyundai Tucson 22-24 DRL RH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Infiniti QX50 18-26 LED RH",
+  "card": "AB-0256",
+  "olx": "937717774",
+  "pair": false
+ },
+ {
+  "key": "Infiniti QX60 25-27 LED LH",
+  "card": "",
+  "olx": "ID10J5Ks",
+  "pair": false
+ },
+ {
+  "key": "Infiniti QX60 22-25 LED AFS LH",
+  "card": "AB-0257-L",
+  "olx": "ID10j8uH",
+  "pair": true
+ },
+ {
+  "key": "Infiniti QX60 25-27 LED RH",
+  "card": "AB-0258",
+  "olx": "ID11bqnq",
+  "pair": false
+ },
+ {
+  "key": "Jeep Cherokee 26+ LED LH",
+  "card": "AB-0054",
+  "olx": "938407066",
+  "pair": false
+ },
+ {
+  "key": "Jeep Cherokee KL 19-23 LED RH",
+  "card": "AB-0053",
+  "olx": "908024854",
+  "pair": false
+ },
+ {
+  "key": "Jeep Compass 17-21 Xenon LH",
+  "card": "AB-0046",
+  "olx": "914162402",
+  "pair": false
+ },
+ {
+  "key": "Jeep Compass 22-26 Full LED LH",
+  "card": "AB-0048",
+  "olx": "938289749",
+  "pair": false
+ },
+ {
+  "key": "Jeep Compass 22-26 Full LED RH",
+  "card": "AB-0049",
+  "olx": "925438701",
+  "pair": false
+ },
+ {
+  "key": "Jeep Compass 22-26 LED LH",
+  "card": "AB-0051-L",
+  "olx": "900628476",
+  "pair": true
+ },
+ {
+  "key": "Jeep Compass 22-26 LED RH",
+  "card": "AB-0051-R",
+  "olx": "900628476",
+  "pair": true
+ },
+ {
+  "key": "Jeep Grand Cherokee WK2 17-21 Xenon LED LH",
+  "card": "AB-0058-L",
+  "olx": "915791597",
+  "pair": true
+ },
+ {
+  "key": "Jeep Grand Cherokee WL 21-25 BASE LH",
+  "card": "AB-0064-L",
+  "olx": "911405566",
+  "pair": true
+ },
+ {
+  "key": "Jeep Grand Cherokee WL 21-25 BASE RH",
+  "card": "AB-0064-R",
+  "olx": "911405566",
+  "pair": true
+ },
+ {
+  "key": "Jeep Grand Cherokee WL 21-25 PREMIUM LH",
+  "card": "AB-0063",
+  "olx": "940438775",
+  "pair": false
+ },
+ {
+  "key": "Jeep Grand Cherokee WL 21-25 PREMIUM RH",
+  "card": "AB-0065",
+  "olx": "924151160",
+  "pair": false
+ },
+ {
+  "key": "Jeep Grand Wagoneer 22-24 LED LH",
+  "card": "AB-0072",
+  "olx": "917811339",
+  "pair": false
+ },
+ {
+  "key": "Kia Niro 17-19 Halogen LH",
+  "card": "AB-0081",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Kia Sorento 18-20 LED + DRL LH",
+  "card": "AB-0077",
+  "olx": "IDYJNMu",
+  "pair": false
+ },
+ {
+  "key": "Kia Sorento 22-25 LED RH",
+  "card": "AB-0085",
+  "olx": "938388336",
+  "pair": false
+ },
+ {
+  "key": "Kia Sorento SX/Limited 18-20 Full LED LH",
+  "card": "AB-0082",
+  "olx": "941276020",
+  "pair": false
+ },
+ {
+  "key": "Kia Sorento SX/Limited 18-20 Full LED RH",
+  "card": "AB-0083",
+  "olx": "936391375",
+  "pair": false
+ },
+ {
+  "key": "Land Rover Defender 23-25 LED LH",
+  "card": "AB-0298",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Lexus RX 23-26 LED Single Beam LH",
+  "card": "AB-0264",
+  "olx": "932735105",
+  "pair": false
+ },
+ {
+  "key": "Lexus RX 23-26 LED Single Beam RH",
+  "card": "AB-0265",
+  "olx": "914658121",
+  "pair": false
+ },
+ {
+  "key": "Lexus RX 23-26 LED Triple Beam LH",
+  "card": "AB-0331",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Mazda 3 BP 19-23 LED RH",
+  "card": "AB-0147",
+  "olx": "941523413",
+  "pair": false
+ },
+ {
+  "key": "Mazda 6 18-21 LED N-AFS LH",
+  "card": "AB-0148",
+  "olx": "921015779",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-30 24-26 LED AFS LH",
+  "card": "AB-0167",
+  "olx": "942113294",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-30 24-26 LED LH",
+  "card": "AB-0334",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-5 17-21 LED AFS LH",
+  "card": "AB-0154",
+  "olx": "927818188",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 17-21 LED LH",
+  "card": "AB-0155-L",
+  "olx": "908637652",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 17-21 LED RH",
+  "card": "AB-0155-R",
+  "olx": "908637652",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 LED AFS LH",
+  "card": "AB-0159-L",
+  "olx": "901334208",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 LED AFS RH",
+  "card": "AB-0160",
+  "olx": "901334208",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 LED LH",
+  "card": "AB-0161-L",
+  "olx": "898359094",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 LED RH",
+  "card": "AB-0161-R",
+  "olx": "898359094",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 26+ LED LH",
+  "card": "AB-0322",
+  "olx": "941855891",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-5 26+ LED RH",
+  "card": "AB-0164",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-50 22-24 LED LH",
+  "card": "AB-0172",
+  "olx": "908025917",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-50 22-24 LED RH",
+  "card": "AB-0174",
+  "olx": "926569320",
+  "pair": false
+ }
+]

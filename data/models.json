@@ -6,9 +6,11 @@
     ["A4", "\\ba4\\b", "2013–2025"],
     ["e-tron", "e-?tron", "2019–2023"]
   ],
+  "BMW": [["X1", "\\bx1\\b", "2023–2026"]],
   "Chevrolet": [["Bolt EV / EUV", "\\bbolt\\b", "2022–2023"]],
   "Dodge": [["Dart", "\\bdart\\b", "2013–2016"]],
   "Ford": [
+    ["F-150 Lightning", "f-?150|lightning", "2022–2025"],
     ["EcoSport", "ecosport", "2018–2022"],
     ["Edge", "\\bedge\\b", "2015–2024"],
     ["Escape / Kuga", "\\bescape\\b|\\bkuga\\b", "2020–2026"],
@@ -17,12 +19,15 @@
     ["Mustang Mach-E", "mach-?e", "2020–2026"]
   ],
   "Honda": [
+    ["Insight", "\\binsight\\b", "2019–2022"],
+    ["Prologue", "\\bprologue\\b", "2024–2026"],
     ["Accord", "\\baccord\\b", "2018–2025"],
     ["Civic", "\\bcivic\\b", "2022–2025"],
     ["CR-V", "\\bcr-?v\\b", "2017–2026"],
     ["Pilot", "\\bpilot\\b", "2023–2026"]
   ],
   "Hyundai": [
+    ["Tucson", "\\btucson\\b", "2022–2024"],
     ["Elantra", "\\belantra\\b", "2017–2026"],
     ["Ioniq 5", "ioniq\\s*5", "2022–2026"],
     ["Kona", "\\bkona\\b", "2023–2026"],
