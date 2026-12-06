@@ -32,7 +32,7 @@ file_put_contents("$home/autobeam_data/olx_ads.json", json_encode(array_map(func
 $out = []; $bad = 0;
 foreach (array_keys($refs) as $ref) {
   $id = $ref;
-  if (!ctype_digit($ref)) {
+  if (!ctype_digit((string) $ref)) {
     $id = '';
     foreach ($list as $a) if (preg_match('/-' . preg_quote($ref, '/') . '\.html/i', (string) ($a['url'] ?? ''))) { $id = (string) $a['id']; break; }
     if ($id === '') { echo "!! $ref: такого оголошення немає серед наших на OLX\n"; $bad++; continue; }

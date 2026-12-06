@@ -13,7 +13,7 @@
  },
  {
   "key": "Audi A4 B9.5 20-25 RH",
-  "card": "AB-0210-R",
+  "card": "AB-0335",
   "olx": "925439808",
   "pair": true
  },
@@ -43,13 +43,13 @@
  },
  {
   "key": "Ford Edge 19-24 Black LH",
-  "card": "AB-0031-L",
+  "card": "AB-0336",
   "olx": "914942498",
   "pair": true
  },
  {
   "key": "Ford Edge 19-24 Black RH",
-  "card": "AB-0031-R",
+  "card": "AB-0337",
   "olx": "914942498",
   "pair": true
  },
@@ -103,7 +103,7 @@
  },
  {
   "key": "Ford Escape 23+ ФОНАРЬ LH",
-  "card": "AB-0023-L",
+  "card": "AB-0338",
   "olx": "ID10skAZ",
   "pair": true
  },
@@ -181,13 +181,13 @@
  },
  {
   "key": "Honda CR-V 23-25 LED + DRL LH",
-  "card": "AB-0101-L",
+  "card": "AB-0339",
   "olx": "930500944",
   "pair": true
  },
  {
   "key": "Honda CR-V 23-25 LED + DRL RH",
-  "card": "AB-0101-R",
+  "card": "AB-0340",
   "olx": "930500944",
   "pair": true
  },
@@ -277,13 +277,13 @@
  },
  {
   "key": "Infiniti QX60 25-27 LED LH",
-  "card": "",
+  "card": "AB-0341",
   "olx": "ID10J5Ks",
   "pair": false
  },
  {
   "key": "Infiniti QX60 22-25 LED AFS LH",
-  "card": "AB-0257-L",
+  "card": "AB-0342",
   "olx": "ID10j8uH",
   "pair": true
  },
@@ -325,31 +325,31 @@
  },
  {
   "key": "Jeep Compass 22-26 LED LH",
-  "card": "AB-0051-L",
+  "card": "AB-0343",
   "olx": "900628476",
   "pair": true
  },
  {
   "key": "Jeep Compass 22-26 LED RH",
-  "card": "AB-0051-R",
+  "card": "AB-0344",
   "olx": "900628476",
   "pair": true
  },
  {
   "key": "Jeep Grand Cherokee WK2 17-21 Xenon LED LH",
-  "card": "AB-0058-L",
+  "card": "AB-0345",
   "olx": "915791597",
   "pair": true
  },
  {
   "key": "Jeep Grand Cherokee WL 21-25 BASE LH",
-  "card": "AB-0064-L",
+  "card": "AB-0346",
   "olx": "911405566",
   "pair": true
  },
  {
   "key": "Jeep Grand Cherokee WL 21-25 BASE RH",
-  "card": "AB-0064-R",
+  "card": "AB-0347",
   "olx": "911405566",
   "pair": true
  },
@@ -457,19 +457,19 @@
  },
  {
   "key": "Mazda CX-5 17-21 LED LH",
-  "card": "AB-0155-L",
+  "card": "AB-0348",
   "olx": "908637652",
   "pair": true
  },
  {
   "key": "Mazda CX-5 17-21 LED RH",
-  "card": "AB-0155-R",
+  "card": "AB-0349",
   "olx": "908637652",
   "pair": true
  },
  {
   "key": "Mazda CX-5 22-25 LED AFS LH",
-  "card": "AB-0159-L",
+  "card": "AB-0350",
   "olx": "901334208",
   "pair": true
  },
@@ -481,13 +481,13 @@
  },
  {
   "key": "Mazda CX-5 22-25 LED LH",
-  "card": "AB-0161-L",
+  "card": "AB-0351",
   "olx": "898359094",
   "pair": true
  },
  {
   "key": "Mazda CX-5 22-25 LED RH",
-  "card": "AB-0161-R",
+  "card": "AB-0352",
   "olx": "898359094",
   "pair": true
  },
