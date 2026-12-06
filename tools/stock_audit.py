@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""AutoBeam: звірка наявності «таблиця (DATA / Наявність для сайту) ↔ сайт ↔ OLX». Лише читання, нічого не змінює.
+Запуск на сервері:  cd ~/autobeam_repo && python3 tools/stock_audit.py
+  (спершу сам оновлює список оголошень OLX через tools/olx_ads_dump.php; --no-olx = взяти збережений)
+Звіт: ~/autobeam_data/stock_audit.txt (і коротко на екран).
+"""
+import json, re, subprocess, sys, collections
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import build  # noqa: E402
+
+HOME = Path.home()
+DATA = HOME / "autobeam_data"
+SITE = build.CFG["site_url"]
+
+if "--no-olx" not in sys.argv:
+    r = subprocess.run(["php", str(ROOT / "tools" / "olx_ads_dump.php")], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+    print((r.stdout + r.stderr).strip())
+ads = {a["id"]: a for a in json.loads((DATA / "olx_ads.json").read_text(encoding="utf-8"))} if (DATA / "olx_ads.json").exists() else {}
+
+# усі картки з тим самим розрахунком статусу, що й на сайті (включно з «під замовлення», які зараз приховані)
+build.CFG["show_order"] = True
+with_photos, no_photos, have_stock = build.load_db()
+items = with_photos + no_photos
+if not have_stock:
+    sys.exit("Немає ~/autobeam_data/stock.json (наявність з таблиці) — звірка неможлива")
+
+import sqlite3  # noqa: E402
+con = sqlite3.connect(str(DATA / "products.sqlite"))
+db = {r[0]: json.loads(r[1]) for r in con.execute("SELECT id, data FROM products")}
+
+raw = json.loads((DATA / "stock.json").read_text(encoding="utf-8"))
+stock = {}
+for k, v in raw.items():
+    o = stock.setdefault(build.nkey(k), [0, 0, 0, k])
+    for i in range(3): o[i] += int(v[i])
+
+def card_db(it):
+    return db.get(it.get("pair_of") or it["id"], {})
+
+def olx_ids(p):
+    ids = [str(p["olx_id"])] if p.get("olx_id") else []
+    return ids + [str(x) for x in p.get("olx_dupes", []) if str(x) not in ids]
+
+def olx_state(p):
+    ids = olx_ids(p)
+    if not ids: return "немає оголошення", []
+    sts = [(i, ads.get(i, {}).get("status", "не знайдено в акаунті")) for i in ids]
+    return ("активне" if any(s == "active" for _, s in sts) else "неактивне"), sts
+
+ST = {"in": "в наявності", "soon": "незабаром", "order": "немає (приховано)"}
+L = collections.defaultdict(list)
+
+# 1) позиції таблиці з залишком, для яких немає жодної картки
+covered = set()
+for it in items:
+    k = build.nkey(it.get("key"))
+    if not k: continue
+    covered |= {k, build.pair_key(k)}
+    if "lh + rh" in k:
+        covered |= {k.replace("lh + rh", "lh"), k.replace("lh + rh", "rh")}
+    covered |= {re.sub(r"\brh\b", "lh + rh", k), re.sub(r"\blh\b", "lh + rh", k)}
+for k, (s, rp, tr, orig) in sorted(stock.items()):
+    if s + rp + tr > 0 and k not in covered:
+        L["table_no_card"].append("  {}  (склад {}, ремонт {}, в дорозі {})".format(orig, s, rp, tr))
+
+# 2) картки: сайт ↔ OLX
+by_key = collections.defaultdict(list)
+linked = set()
+for it in sorted(items, key=lambda x: (x["brand"], x["name"])):
+    p = card_db(it)
+    for i in olx_ids(p): linked.add(i)
+    if it.get("key"): by_key[build.nkey(it["key"])].append(it)
+    ost, sts = olx_state(p)
+    olx_txt = ", ".join("{} {}".format(i, s) for i, s in sts) or "—"
+    line = "  {} | {} | {} | сайт: {} | OLX: {}".format(it["id"], it["name"], it.get("key") or "без позиції DATA", ST[it["st"]], olx_txt)
+    if it["st"] == "in" and ost != "активне":
+        L["in_not_olx"].append(line)
+    elif it["st"] == "order" and ost == "активне":
+        L["olx_active_not_stock"].append(line)
+    if it["st"] in ("in", "soon") and not it.get("photos"):
+        L["no_photos"].append(line)
+    if it["st"] in ("in", "soon") and not it.get("key"):
+        L["no_key"].append(line)
+
+# 3) кілька карток на сайті на одну позицію DATA (одна з них, можливо, зайва або це різні комплектації)
+for k, its in sorted(by_key.items()):
+    vis = [x for x in its if x["st"] != "order"]
+    if len(vis) > 1:
+        L["dup_key"].append("  {}: {}".format(stock.get(k, [0, 0, 0, k])[3], ", ".join("{} ({})".format(x["id"], ST[x["st"]]) for x in vis)))
+
+# 4) активні оголошення OLX, не прив'язані до жодної картки (у т.ч. архівної)
+for p in db.values():
+    for i in olx_ids(p): linked.add(i)
+for i, a in sorted(ads.items(), key=lambda x: x[1]["title"]):
+    if a["status"] == "active" and i not in linked:
+        L["olx_unlinked"].append("  {} | {} | {} {}".format(i, a["title"], a.get("price") or "", a.get("currency") or ""))
+
+SECTIONS = [
+    ("table_no_card", "Є в таблиці (склад / ремонт / дорога), але НЕМАЄ картки на сайті"),
+    ("in_not_olx", "На сайті «в наявності», але на OLX оголошення неактивне або немає"),
+    ("olx_active_not_stock", "OLX активне, а за таблицею залишку немає (продано? не та позиція DATA?)"),
+    ("olx_unlinked", "Активні оголошення OLX без картки на сайті"),
+    ("dup_key", "Кілька карток на сайті на одну позицію DATA"),
+    ("no_key", "Картка показується, але без позиції DATA (статус вручну)"),
+    ("no_photos", "Показується без фото"),
+]
+c = collections.Counter(i["st"] for i in items)
+head = "Звірка наявності: сайт {} в наявності / {} незабаром / {} приховано; позицій у таблиці {}; оголошень OLX {} (активних {})".format(
+    c["in"], c["soon"], c["order"], len(stock), len(ads), sum(1 for a in ads.values() if a["status"] == "active"))
+out = [head, ""]
+for k, title in SECTIONS:
+    out.append("== {} — {} ==".format(title, len(L[k])))
+    out += L[k] or ["  —"]
+    out.append("")
+txt = "\n".join(out)
+(DATA / "stock_audit.txt").write_text(txt, encoding="utf-8")
+print(head)
+for k, title in SECTIONS: print("  {}: {}".format(title, len(L[k])))
+print("Повний звіт: ~/autobeam_data/stock_audit.txt")
