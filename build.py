@@ -669,10 +669,11 @@ def main():
         lis = []
         for mname, rx, yrs in MODELS[b]:
             sl = mslug(b, mname); c = sum(x["model"] == sl and x["st"] == "in" for x in items); oc = sum(o["model"] == sl for o in orders)
+            sc = sum(x["model"] == sl and x["st"] == "soon" for x in items)
             models_js[sl] = {"brand": b, "name": mname, "years": yrs, "aka": " ".join(ALIASES["brands"].get(b, []) + ALIASES["models"].get(b + "|" + mname, []))}
-            if HIDDEN and not any(x["model"] == sl for x in items + orders): continue   # модель без карток — не показуємо в меню
+            if (HIDDEN or not CFG.get("show_order")) and not any(x["model"] == sl for x in items + orders): continue   # модель без карток — не показуємо в меню (власник 06.12)
             lis.append(f'<li><button class="side-model{"" if c else " none"}" data-brand="{esc(b)}" data-model="{sl}">'
-                       f'<b>{esc(mname)}</b><small>{yrs}</small><span>{str(c) + " в наявн." if c else "під замовлення"}</span></button></li>')
+                       f'<b>{esc(mname)}</b><small>{yrs}</small><span>{str(c) + " в наявн." if c else ("незабаром" if sc else "під замовлення")}</span></button></li>')
         if not lis: continue
         side.append(f'<details class="side-brand" data-brand="{esc(b)}"><summary><b>{esc(b)}</b><span>{bc or ""}</span></summary><ul>{"".join(lis)}</ul></details>')
     sidebar = "\n".join(side)
