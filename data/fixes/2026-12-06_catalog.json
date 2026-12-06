@@ -502,5 +502,389 @@
   "card": "AB-0164",
   "olx": "",
   "pair": false
+ },
+ {
+  "key": "Mazda CX-50 24-26 LED LH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-50 24-26 LED RH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-70 / CX-90 24-26 LED AFS №39 RH",
+  "card": "AB-0179",
+  "olx": "930093638",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-70 / CX-90 24-26 LED LH",
+  "card": "AB-0176",
+  "olx": "924804306",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-70 / CX-90 24-26 LED RH",
+  "card": "AB-0178",
+  "olx": "914943368",
+  "pair": false
+ },
+ {
+  "key": "Mazda CX-9 16-22 LED AFS RH",
+  "card": "AB-0166",
+  "olx": "921634200",
+  "pair": false
+ },
+ {
+  "key": "Mercedes C300 22-26 RH",
+  "card": "AB-0306",
+  "olx": "939716112",
+  "pair": false
+ },
+ {
+  "key": "Nissan Ariya 23-24 LED LH",
+  "card": "AB-0200",
+  "olx": "930862252",
+  "pair": false
+ },
+ {
+  "key": "Nissan Ariya 23-24 LED RH",
+  "card": "AB-0201",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Nissan Kicks 21-23 halogen LH",
+  "card": "AB-0190",
+  "olx": "928826584",
+  "pair": false
+ },
+ {
+  "key": "Nissan Kicks 25-26 LED RH",
+  "card": "AB-0193",
+  "olx": "940794084",
+  "pair": false
+ },
+ {
+  "key": "Nissan Murano 23-26 LED LH",
+  "card": "AB-0198",
+  "olx": "938370672",
+  "pair": false
+ },
+ {
+  "key": "Nissan Murano 23-26 LED RH",
+  "card": "AB-0199",
+  "olx": "933632448",
+  "pair": false
+ },
+ {
+  "key": "Nissan Rogue 17-19 Full LED LH",
+  "card": "AB-0180",
+  "olx": "932727664",
+  "pair": false
+ },
+ {
+  "key": "Nissan Rogue 17-19 Full LED RH",
+  "card": "AB-0181",
+  "olx": "919882915",
+  "pair": false
+ },
+ {
+  "key": "Nissan Rogue 21-23 LED LH upper + lower",
+  "card": "AB-0186",
+  "olx": "933632947",
+  "pair": false
+ },
+ {
+  "key": "Nissan Rogue 21-23 LED RH upper + lower",
+  "card": "AB-0187",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Nissan Sentra 20-22 LH",
+  "card": "AB-0194",
+  "olx": "928827262",
+  "pair": false
+ },
+ {
+  "key": "Subaru Forester 22-24 LED RH",
+  "card": "AB-0251",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Subaru Forester 25+ Full LED LH",
+  "card": "AB-0252",
+  "olx": "935122301",
+  "pair": false
+ },
+ {
+  "key": "Subaru Forester 25+ Full LED RH",
+  "card": "AB-0253",
+  "olx": "931633685",
+  "pair": false
+ },
+ {
+  "key": "Subaru Forester 25+ LED LH",
+  "card": "AB-0254-L",
+  "olx": "922885576",
+  "pair": true
+ },
+ {
+  "key": "Subaru Outback / Legacy 20-22 LED AFS LH",
+  "card": "AB-0241",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Subaru Outback / Legacy 23-25 LED LH",
+  "card": "AB-0244-L",
+  "olx": "921013693",
+  "pair": true
+ },
+ {
+  "key": "Subaru Outback / Legacy 23-25 LED RH",
+  "card": "AB-0244-R",
+  "olx": "921013693",
+  "pair": true
+ },
+ {
+  "key": "Subaru Outback / Legacy 26+ LED LH",
+  "card": "AB-0246",
+  "olx": "940441690",
+  "pair": false
+ },
+ {
+  "key": "Subaru Outback / Legacy 26+ LED RH",
+  "card": "AB-0247",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Subaru Outback 20-25 ФОНАРЬ ВНЕШНИЙ RH",
+  "card": "AB-0249",
+  "olx": "935130756",
+  "pair": false
+ },
+ {
+  "key": "Tesla Model Y Juniper 25-26 LED LH",
+  "card": "AB-0307",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Toyota Camry 25-26 LED RH",
+  "card": "AB-0123",
+  "olx": "917932237",
+  "pair": false
+ },
+ {
+  "key": "Toyota Camry 70 18-24 Full LED Chrome RH DEPO",
+  "card": "AB-0327",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Toyota Camry 70 18-24 LED Black LH",
+  "card": "AB-0118",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Toyota Camry 70 18-24 LED Black RH",
+  "card": "AB-0119",
+  "olx": "938390626",
+  "pair": false
+ },
+ {
+  "key": "Toyota Corolla 17-19 LED RH",
+  "card": "AB-0108",
+  "olx": "916245195",
+  "pair": false
+ },
+ {
+  "key": "Toyota Grand Highlander 24+ LED LH",
+  "card": "AB-0134",
+  "olx": "925439157",
+  "pair": false
+ },
+ {
+  "key": "Toyota Grand Highlander 24+ LED RH",
+  "card": "AB-0135",
+  "olx": "937723462",
+  "pair": false
+ },
+ {
+  "key": "Toyota Highlander 20-26 LED Projector AFS RH",
+  "card": "AB-0330",
+  "olx": "939717658",
+  "pair": false
+ },
+ {
+  "key": "Toyota Highlander 20-26 LED Projector Black LH",
+  "card": "AB-0133",
+  "olx": "930091828",
+  "pair": false
+ },
+ {
+  "key": "Toyota Highlander 20-26 LED Projector Black RH",
+  "card": "AB-0131",
+  "olx": "924152088",
+  "pair": false
+ },
+ {
+  "key": "Toyota Highlander 20-26 LED Projector Chrome LH",
+  "card": "AB-0328",
+  "olx": "936304108",
+  "pair": false
+ },
+ {
+  "key": "Toyota Highlander 20-26 LED RH",
+  "card": "AB-0130",
+  "olx": "924795506",
+  "pair": false
+ },
+ {
+  "key": "Toyota Prius 23-25 LED RH",
+  "card": "AB-0137",
+  "olx": "940439798",
+  "pair": false
+ },
+ {
+  "key": "Toyota RAV4 19-21 LED Black RH",
+  "card": "AB-0325",
+  "olx": "926379378",
+  "pair": true
+ },
+ {
+  "key": "Toyota RAV4 19-21 LED Chrome RH",
+  "card": "AB-0112",
+  "olx": "926379378",
+  "pair": true
+ },
+ {
+  "key": "Toyota RAV4 22-25 Full LED RH",
+  "card": "AB-0115",
+  "olx": "934088746",
+  "pair": false
+ },
+ {
+  "key": "Toyota RAV4 22-25 LED LH",
+  "card": "AB-0326",
+  "olx": "900629831",
+  "pair": true
+ },
+ {
+  "key": "Toyota RAV4 22-25 LED RH",
+  "card": "AB-0114",
+  "olx": "900629831",
+  "pair": true
+ },
+ {
+  "key": "Toyota RAV4 26+ Full LED RH",
+  "card": "AB-0117",
+  "olx": "938292494",
+  "pair": false
+ },
+ {
+  "key": "Toyota Venza 21-24 LED Projector LH",
+  "card": "AB-0126",
+  "olx": "918598199",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Atlas 18-20 RH",
+  "card": "AB-0214",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Atlas / Cross Sport 24-26 LED LH",
+  "card": "AB-0217",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Atlas Cross Sport 24-26 LED center",
+  "card": "AB-0302",
+  "olx": "932013692",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Jetta 19-24 LED LH",
+  "card": "AB-0220",
+  "olx": "909456228",
+  "pair": true
+ },
+ {
+  "key": "Volkswagen Passat 16-19 FULL LED LH",
+  "card": "AB-0332",
+  "olx": "926881884",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Passat 16-19 FULL LED RH",
+  "card": "AB-0226",
+  "olx": "924151886",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Passat B9 NMS2 20-26 FULL LED RH",
+  "card": "AB-0228",
+  "olx": "931738679",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 22-24 Full LED LH",
+  "card": "AB-0333",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 22-24 Full LED RH",
+  "card": "",
+  "olx": "937718634",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 22-24 LED LH",
+  "card": "AB-0231",
+  "olx": "926374283",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 22-24 LED RH",
+  "card": "AB-0232",
+  "olx": "920700702",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 25-26 Full LED LH",
+  "card": "",
+  "olx": "938292049",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 25-26 Full LED RH",
+  "card": "",
+  "olx": "",
+  "pair": false
+ },
+ {
+  "key": "Volkswagen Tiguan 25-26 LED LH",
+  "card": "AB-0234",
+  "olx": "927161664",
+  "pair": true
+ },
+ {
+  "key": "Volkswagen Tiguan 25-26 LED RH",
+  "card": "AB-0235-R",
+  "olx": "927161664",
+  "pair": true
  }
 ]
