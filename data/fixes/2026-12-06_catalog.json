@@ -631,7 +631,7 @@
  },
  {
   "key": "Subaru Forester 25+ LED LH",
-  "card": "AB-0254-L",
+  "card": "AB-0353",
   "olx": "922885576",
   "pair": true
  },
@@ -643,13 +643,13 @@
  },
  {
   "key": "Subaru Outback / Legacy 23-25 LED LH",
-  "card": "AB-0244-L",
+  "card": "AB-0354",
   "olx": "921013693",
   "pair": true
  },
  {
   "key": "Subaru Outback / Legacy 23-25 LED RH",
-  "card": "AB-0244-R",
+  "card": "AB-0355",
   "olx": "921013693",
   "pair": true
  },
@@ -847,7 +847,7 @@
  },
  {
   "key": "Volkswagen Tiguan 22-24 Full LED RH",
-  "card": "",
+  "card": "AB-0356",
   "olx": "937718634",
   "pair": false
  },
@@ -865,7 +865,7 @@
  },
  {
   "key": "Volkswagen Tiguan 25-26 Full LED LH",
-  "card": "",
+  "card": "AB-0357",
   "olx": "938292049",
   "pair": false
  },
@@ -883,7 +883,7 @@
  },
  {
   "key": "Volkswagen Tiguan 25-26 LED RH",
-  "card": "AB-0235-R",
+  "card": "AB-0358",
   "olx": "927161664",
   "pair": true
  }
