@@ -334,4 +334,7 @@
 
   api('keys').then(function (d) { KEYS = d.keys || []; });
   load();
+  // посилання з «Каталогу»: /admin/#AB-0158 — одразу відкриває картку
+  function fromHash() { var h = decodeURIComponent(location.hash.slice(1)); if (/^AB-\d{4}(-[LR])?$/.test(h)) open(h); }
+  window.addEventListener('hashchange', fromHash); fromHash();
 })();
