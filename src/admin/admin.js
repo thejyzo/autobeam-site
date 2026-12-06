@@ -73,7 +73,7 @@
   ['#q', '#f-status', '#f-extra'].forEach(function (s) { $(s).addEventListener('input', render); });
 
   /* ---------- editor ---------- */
-  var KINDS = ['Фара', 'Ліхтар', 'ДХВ', 'Повторювач', 'Скло фари', 'Корпус фари', 'Інше'];
+  var KINDS = ['Фара', 'Ліхтар', 'ДХВ', 'Повторювач', 'Скло фари', 'Корпус фари', 'Маска фари', 'Інше'];
   var SIDES = ['Ліва', 'Права', 'Пара (ліва + права)', 'Центральна', ''];
   var STATUSES = ['', 'В наявності', 'Незабаром у наявності', 'Під замовлення', 'Приховати'];
   function sel(name, opts, v) { return '<select name="' + name + '">' + opts.map(function (o) { return '<option' + (o === v ? ' selected' : '') + ' value="' + esc(o) + '">' + esc(o || '—') + '</option>'; }).join('') + '</select>'; }
@@ -246,7 +246,8 @@
     'ДХВ': {ua: ['ДХО', 'ДХВ', 'ДХО ДХВ', 'денні ходові вогні'], ru: ['ДХО', 'дневные ходовые огни'], en: ['DRL', 'daytime running light', 'daytime running lamp'], g: 'm', n: 'ДХО ДХВ', what: 'ДХО'},
     'Повторювач': {ua: ['повторювач', 'повторювач повороту', 'поворот'], ru: ['повторитель', 'повторитель поворота', 'поворотник'], en: ['turn signal', 'turn signal light', 'side marker'], g: 'm', n: 'повторювач повороту', what: 'повторювача'},
     'Скло фари': {ua: ['скло фари', 'скло на фару', 'стекло фари'], ru: ['стекло фары', 'стекло на фару'], en: ['headlight lens', 'headlamp lens', 'headlight cover'], g: 'n', n: 'скло фари', what: 'скла'},
-    'Корпус фари': {ua: ['корпус фари', 'корпус на фару', 'маска фари'], ru: ['корпус фары', 'маска фары'], en: ['headlight housing', 'headlamp housing', 'headlight bezel'], g: 'm', n: 'корпус фари', what: 'корпусу'}
+    'Корпус фари': {ua: ['корпус фари', 'корпус на фару', 'маска фари'], ru: ['корпус фары', 'маска фары'], en: ['headlight housing', 'headlamp housing', 'headlight bezel'], g: 'm', n: 'корпус фари', what: 'корпусу'},
+    'Маска фари': {ua: ['маска фари', 'маска на фару', 'внутрішня маска фари'], ru: ['маска фары', 'маска на фару'], en: ['headlight bezel', 'headlight inner bezel', 'headlamp mask'], g: 'f', n: 'маска фари', what: 'маски'}
   };
   var SIDE_W = {
     'Ліва': {f: 'ліва', m: 'лівий', n: 'ліве', ru: ['левая', 'левый'], en: ['left', 'LH', 'driver side'], full: 'ліва (водійська)'},

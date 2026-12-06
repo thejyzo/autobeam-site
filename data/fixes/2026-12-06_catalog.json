@@ -1104,13 +1104,25 @@
   "pair": true
  },
  {
-  "key": "Mazda CX-5 22-25 КОРПУС + МАСКА LH",
+  "key": "Mazda CX-5 22-25 КОРПУС LH",
   "card": "",
   "olx": "940452238",
   "pair": true
  },
  {
-  "key": "Mazda CX-5 22-25 КОРПУС + МАСКА RH",
+  "key": "Mazda CX-5 22-25 КОРПУС RH",
+  "card": "",
+  "olx": "940452238",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 МАСКА LH",
+  "card": "",
+  "olx": "940452238",
+  "pair": true
+ },
+ {
+  "key": "Mazda CX-5 22-25 МАСКА RH",
   "card": "",
   "olx": "940452238",
   "pair": true

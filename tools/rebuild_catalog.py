@@ -72,6 +72,8 @@ def main():
         used.add(cid)
         c.update(key=re.sub(r"\s+", " ", p["key"]).strip(), kind=f["kind"], brand=f["brand"], model=f["mname"], body=f["body"],
                  years=f["years"], side=f["side"], trim=f["trim"], show=True)
+        if f["kind"] in ("Скло фари", "Корпус фари", "Маска фари") and not c.get("status_manual"):
+            c["status_manual"] = "В наявності"      # власник 06.12: скло й корпуси завжди в наявності, поки не нова партія
         if c.get("archived"): c["archived"] = False
         if c.get("olx_dupes"): c["olx_dupes"] = []
         if c.get("status_manual") == "Приховати": c["status_manual"] = ""

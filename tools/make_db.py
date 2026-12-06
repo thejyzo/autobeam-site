@@ -27,9 +27,8 @@ def parse_acc(raw):
     t = s[len(brand):].strip()
     if re.search(r"ФОНАРЬ", t): kind = "Ліхтар"; t = re.sub(r"ФОНАРЬ( ВНЕШНИЙ)?", "", t)
     if re.search(r"СКЛО", t): kind = "Скло фари"; t = re.sub(r"СКЛО", "", t)
-    if re.search(r"КОРПУС", t):
-        kind = "Корпус фари"; t = re.sub(r"КОРПУС", "", t)
-        if re.search(r"МАСКА", t): t = re.sub(r"\+?\s*МАСКА", " з маскою ", t)
+    if re.search(r"КОРПУС", t): kind = "Корпус фари"; t = re.sub(r"КОРПУС", "", t)
+    if re.search(r"МАСКА", t): kind = "Маска фари"; t = re.sub(r"МАСКА", "", t)
     if re.search(r"Signal", t, re.I): kind = "Повторювач"; t = re.sub(r"Signal Lamp", "", t, flags=re.I)
     if re.search(r"\bcenter\b", t): kind = "ДХВ"; side = "Центральна"; t = t.replace("center", "")
     if re.search(r"\bDRL\b", t) and not re.search(r"LED|Halogen|Xenon", t, re.I): kind = "ДХВ"
