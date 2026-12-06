@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs on the hosting via cron (hourly): USD sell rate of monobank + markup -> www/rate.json
 OUT="$HOME/autobeam.com.ua/www/rate.json"
-MARKUP=1
+MARKUP=0.3   # власник 06.12: +30 коп. до курсу продажу monobank
 J=$(curl -s --max-time 20 https://api.monobank.ua/bank/currency) || exit 0
 php -r '
 $a = json_decode($argv[1], true); if (!is_array($a)) exit(1);

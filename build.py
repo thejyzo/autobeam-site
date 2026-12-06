@@ -10,7 +10,7 @@ ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 OUT = Path(os.environ.get("AB_OUT", ROOT / "site"))
 CFG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-try:   # on the server: today's rate (monobank sell + 1) for prices in the static HTML
+try:   # on the server: today's rate (monobank sell + 0.30) for prices in the static HTML
     _r = json.loads(Path(os.environ.get("AB_RATE", "/nonexistent")).read_text())["rate"]
     if 20 < _r < 200: CFG["rate_fallback"] = _r
 except Exception:
@@ -31,7 +31,7 @@ def img(pid, size="800x600"):
 
 def usd(p): return round(p / CFG["olx_rate"])          # OLX shows USD prices converted at this rate
 def sp(n): return f"{n:,}".replace(",", " ")
-def uah(u): return int(-(-u * CFG["rate_fallback"] // 100) * 100)   # always round UP to 100 UAH
+def uah(u): return int(-(-round(u * CFG["rate_fallback"], 2) // 50) * 50)   # always round UP to 50 UAH (owner 06.12)
 def price_html(u):
     """Price block; UAH is the legal price (refreshed in the browser from /rate.json), USD optional."""
     s = f'<b class="uah">{sp(uah(u))} грн</b>'

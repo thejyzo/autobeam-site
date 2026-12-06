@@ -125,11 +125,11 @@
     });
   }
 
-  /* ---------- Prices: USD in data, UAH shown at today's rate (/rate.json = bank sell rate + 1 UAH) ---------- */
+  /* ---------- Prices: USD in data, UAH shown at today's rate (/rate.json = monobank sell rate + 0.30 UAH, rounded UP to 50 UAH) ---------- */
   var RATE = C.rate_fallback || 46;
   var sp = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
   function priceHtml(u) {
-    var h = '<b class="uah">' + sp(Math.ceil(u * RATE / 100) * 100) + ' грн</b>';
+    var h = '<b class="uah">' + sp(Math.ceil(Math.round(u * RATE * 100) / 100 / 50) * 50) + ' грн</b>';
     if (C.show_usd) h += ' <small class="usd">$' + sp(u) + '</small>';
     return h;
   }
