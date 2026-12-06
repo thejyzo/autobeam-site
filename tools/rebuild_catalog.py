@@ -11,8 +11,8 @@ Rules (owner, 06.12.2026):
   * card fields (brand, model, years, side, trim…) are re-derived from the DATA position, the site text is built from them;
   * photos come from the OLX advert when the card has none or its photos belong to another advert; then mirror_photos.py copies them;
   * part number / price are taken from OLX only when the card has none;
-  * a listed position without photos is saved but hidden (show=false) until photos are added;
-  * every other live card is hidden from the site (show=false — NOT archived, nothing deleted, OLX untouched).
+  * every other live card leaves the site: with photos -> hidden (show=false, kept ready for «під замовлення»);
+    without photos (half-empty) -> archived (out of the admin list too; history kept, can be restored). OLX untouched.
 """
 import json, os, re, sqlite3, sys, time
 from pathlib import Path
@@ -81,8 +81,6 @@ def main():
                 if pn: c["pn"] = pn; c["pn_alt"] = [x for x in (c.get("pn_alt") or []) + alt if npn(x) != npn(pn)]
             if not c.get("price") and a.get("price"):
                 c["price"], c["currency"] = a["price"], a.get("currency") or "USD"
-        if not c.get("photos"):
-            c["show"] = False   # власник 06.12: без фото на сайт не виводимо; картка лишається, увімкнеться, коли будуть фото
         out.append((cid, old, c))
     hide = [c for i, c in cards.items() if i not in used and c.get("show", True) and not c.get("archived")]
 
@@ -97,10 +95,14 @@ def main():
             a_, b_ = old.get(k), c.get(k)
             if k == "photos": a_, b_ = "%d шт." % len(a_ or []), "%d шт. (з OLX)" % len(b_ or [])
             print("    {}: {!r} -> {!r}".format(k, a_, b_))
-    print("\nСховати з сайту (show=false, OLX не чіпаємо): {} карток".format(len(hide)))
-    print("  " + ", ".join(sorted(c["id"] for c in hide)))
+    keep = [c for c in hide if c.get("photos")]
+    arch = [c for c in hide if not c.get("photos")]
+    print("\nСховати з сайту, фото лишаються (show=false): {} карток".format(len(keep)))
+    print("  " + ", ".join(sorted(c["id"] for c in keep)))
+    print("\nВ архів — напівпорожні, без фото (archived): {} карток".format(len(arch)))
+    print("  " + ", ".join(sorted(c["id"] for c in arch)))
     no_ph = [cid for cid, _, c in out if not c.get("photos")]
-    print("\nНа сайті буде позицій: {} · ще {} без фото — створені/оновлені, але приховані до появи фото ({})".format(len(out) - len(no_ph), len(no_ph), ", ".join(no_ph)))
+    print("\nНа сайті буде позицій: {} · без фото: {} ({})".format(len(out), len(no_ph), ", ".join(no_ph)))
 
     if not apply:
         print("\nЦе попередній перегляд, нічого не змінено. Щоб застосувати, додайте --yes"); return
@@ -113,7 +115,7 @@ def main():
             con.execute("UPDATE products SET data=?, updated=? WHERE id=?", (json.dumps(c, ensure_ascii=False), now, cid))
     for c in hide:
         con.execute("INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)", (c["id"], json.dumps(c, ensure_ascii=False), now, "rebuild_catalog"))
-        h = dict(c, show=False)
+        h = dict(c, show=False) if c.get("photos") else dict(c, show=False, archived=True)
         con.execute("UPDATE products SET data=?, updated=? WHERE id=?", (json.dumps(h, ensure_ascii=False), now, c["id"]))
     con.commit()
     (Path(DB).parent / "publish").touch()
