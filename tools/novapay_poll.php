@@ -37,7 +37,7 @@ try {
     $new = [];
     $list = np_payments($jwt, $accId, $from, $to);
     if ($debug) {
-      echo "Рахунок $accId ({$acc['label']}, {$acc['iban']}): платежів за $from–$to: " . count($list) . "\n";
+      echo "Рахунок $accId ({$acc['label']}, {$acc['iban']}): платежів за {$from}–{$to}: " . count($list) . "\n";
       if (!$list) echo '  сира відповідь: ' . mb_substr(preg_replace('/\s+/', ' ', $GLOBALS['np_last_raw'] ?? ''), 0, 600) . "\n";
       foreach ($list as $p) {
         $why = strcasecmp($p['CreditCodeIBAN'], $acc['iban']) !== 0 ? 'не на наш рахунок (списання?)'
