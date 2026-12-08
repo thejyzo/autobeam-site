@@ -63,6 +63,12 @@ def main():
         if cid and cid not in cards:
             print("!! {} немає в базі — буде створено нову картку для «{}»".format(cid, p["key"])); cid = ""
         if not cid:
+            # картка з такою ж позицією вже є (жива чи в архіві) — беремо найстарішу, а не створюємо дубль (08.12: так наплодилось AB-0399…0518)
+            same = sorted((i for i, x in cards.items() if nkey(x.get("key") or "") == k),
+                          key=lambda i: ("звірка" not in (cards[i].get("note") or ""), i))
+            if same:
+                cid = same[0]
+        if not cid:
             cid = "AB-%04d" % nxt; nxt += 1
             old = None
             c = dict(id=cid, pn="", pn_alt=[], title="", description="", short="", price="", currency="USD", state="Вживане", original="Оригінал",
