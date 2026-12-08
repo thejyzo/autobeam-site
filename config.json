@@ -22,5 +22,6 @@
   "show_usd": false,
   "feed_token": "db58931b881acdbe",
   "work_hours": "щодня 08:00–20:00",
-  "fop_name": "Яковенко Анастасія Сергіївна"
+  "fop_name": "Яковенко Анастасія Сергіївна",
+  "show_order": true
 }
