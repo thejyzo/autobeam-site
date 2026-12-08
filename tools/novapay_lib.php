@@ -104,6 +104,7 @@ function np_jwt($login, $force = false) {
 function np_payments($jwt, $accountId, $from, $to) {
   $res = np_call('GetPaymentsList', ['request_ref' => 'AB-' . time(), 'jwt' => $jwt, 'account_id' => $accountId,
     'date_from' => $from, 'date_to' => $to, 'date_type' => 0]);
+  $GLOBALS['np_last_raw'] = (string) $res->payments;
   $x = @simplexml_load_string((string) $res->payments);
   $out = [];
   if ($x === false) return $out;

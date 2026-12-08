@@ -9,11 +9,12 @@ date_default_timezone_set('Europe/Kyiv');
 require __DIR__ . '/novapay_lib.php';
 $home = np_home();
 $cfg = @include "$home/autobeam_secrets.php";
-if (!is_array($cfg) || empty($cfg['novapay_login']) || empty($cfg['novapay_accounts'])) exit(0); // не налаштовано
+if (!is_array($cfg) || empty($cfg['novapay_login']) || empty($cfg['novapay_accounts'])) { if (in_array('--debug', $argv, true)) echo "NovaPay не налаштовано: немає novapay_login / novapay_accounts у ~/autobeam_secrets.php → php ~/autobeam_repo/tools/setup_api.php novapay\n"; exit(0); } // не налаштовано
 $quiet = in_array('--init', $argv, true); // лише позначити наявне як бачене, без повідомлень
+$debug = in_array('--debug', $argv, true); // показати всі платежі за 3 дні і чому кожен (не) пішов у бот; нічого не надсилає й не позначає
 
 $lock = fopen("$home/autobeam_data/novapay.lock", 'c');
-if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit(0);
+if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { if ($debug) echo "Зараз уже працює інший запуск — повторіть за хвилину\n"; exit(0); }
 
 $seenF = "$home/autobeam_data/novapay_seen.json";
 $seen = is_file($seenF) ? (json_decode((string) file_get_contents($seenF), true) ?: []) : [];
@@ -30,11 +31,23 @@ $money = function ($v) { return number_format((float) $v, 2, ',', ' '); };
 
 try {
   $jwt = np_jwt($cfg['novapay_login']);
-  $from = date('d.m.Y', time() - 86400);
+  $from = date('d.m.Y', time() - ($debug ? 3 : 1) * 86400);
   $to = date('d.m.Y');
   foreach ($cfg['novapay_accounts'] as $accId => $acc) {
     $new = [];
-    foreach (np_payments($jwt, $accId, $from, $to) as $p) {
+    $list = np_payments($jwt, $accId, $from, $to);
+    if ($debug) {
+      echo "Рахунок $accId ({$acc['label']}, {$acc['iban']}): платежів за $from–$to: " . count($list) . "\n";
+      if (!$list) echo '  сира відповідь: ' . mb_substr(preg_replace('/\s+/', ' ', $GLOBALS['np_last_raw'] ?? ''), 0, 600) . "\n";
+      foreach ($list as $p) {
+        $why = strcasecmp($p['CreditCodeIBAN'], $acc['iban']) !== 0 ? 'не на наш рахунок (списання?)'
+          : ((float) $p['Amount'] <= 0 ? 'сума ≤ 0' : (($p['StatusDocumentId'] !== '' && !in_array((int) $p['StatusDocumentId'], [8, 9], true)) ? 'статус ' . $p['StatusDocumentId'] . ' ' . $p['StatusDocument']
+          : (isset($seen[np_key($p)]) ? 'вже надсилали' : 'НОВЕ → піде в бот')));
+        echo '  ' . ($p['DayDate'] ?: $p['OrgDate']) . ' | ' . $p['Amount'] . ' ' . $p['CurrencyTag'] . ' | ' . mb_substr($p['DebitName'], 0, 30) . ' → ' . mb_substr($p['CreditName'], 0, 30) . ' (' . $p['CreditCodeIBAN'] . ') | ' . mb_substr($p['Purpose'], 0, 70) . ' | ' . $why . "\n";
+      }
+      continue;
+    }
+    foreach ($list as $p) {
       if (!np_is_incoming($p, $acc['iban'])) continue;
       $k = np_key($p);
       if (isset($seen[$k])) continue;
@@ -53,6 +66,7 @@ try {
       if (!$tg(implode("\n", $lines))) $log('TG ERROR ' . np_key($p));
     }
   }
+  if ($debug) { echo "Журнал (останні рядки):\n"; echo implode('', array_slice(@file("$home/autobeam_data/novapay.log") ?: ['  (порожньо)' . "\n"], -8)); exit(0); }
   // зберігаємо лише останні 60 днів
   $seen = array_filter($seen, function ($t) { return $t > time() - 60 * 86400; });
   file_put_contents($seenF, json_encode($seen), LOCK_EX);
@@ -65,5 +79,5 @@ try {
     $tg('⚠️ NovaPay: не вдалося отримати виписку (' . $e($x->getMessage()) . ').' . "\n"
       . 'Якщо помилка про токен — згенеруйте новий Refresh Token у Бізнес-хабі і запустіть: php ~/autobeam_repo/tools/setup_api.php novapay');
   }
-  if ($quiet) { fwrite(STDERR, $x->getMessage() . "\n"); exit(1); }
+  if ($quiet || $debug) { fwrite(STDERR, 'ПОМИЛКА: ' . $x->getMessage() . "\n"); exit(1); }
 }
