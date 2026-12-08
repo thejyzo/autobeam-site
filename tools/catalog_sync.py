@@ -30,27 +30,42 @@ def url():
 
 def main():
     apply = "--yes" in sys.argv
-    u = url()
-    if not u:
-        sys.exit("catalog: немає адреси CSV (~/autobeam_data/catalog_url.txt)")
-    try:
-        raw = urllib.request.urlopen(u, timeout=30).read().decode("utf-8")
-    except Exception as e:
-        sys.exit("catalog: не вдалося завантажити CSV: %s" % e)
+    fa = [a for a in sys.argv[1:] if a.endswith(".csv")]
+    if fa:                                   # разово з файлу: python3 tools/catalog_sync.py data/catalog_….csv [--yes]
+        raw = open(fa[0], encoding="utf-8-sig").read()
+    else:
+        u = url()
+        if not u:
+            sys.exit("catalog: немає адреси CSV (~/autobeam_data/catalog_url.txt)")
+        try:
+            raw = urllib.request.urlopen(u, timeout=30).read().decode("utf-8")
+        except Exception as e:
+            sys.exit("catalog: не вдалося завантажити CSV: %s (вкладку «Каталог» треба опублікувати як CSV, адресу — у ~/autobeam_data/catalog_url.txt)" % e)
     rows = list(csv.reader(io.StringIO(raw)))
     if not rows or "Позиція" not in ",".join(rows[0]):
         sys.exit("catalog: це не вкладка «Каталог» (перевірте gid у catalog_url.txt)")
     H = {h.strip(): i for i, h in enumerate(rows[0])}
     col = lambda r, name: (r[H[name]].strip() if name in H and H[name] < len(r) else "")
-    data = [r for r in rows[1:] if col(r, "ID").startswith("AB-")]
+    con = sqlite3.connect(DB)
+    cards = {r[0]: json.loads(r[1]) for r in con.execute("SELECT id, data FROM products")}
+    nk = lambda s: re.sub(r"\s+", " ", str(s or "")).strip().lower()
+    bykey = {}
+    for i, c in cards.items():
+        if not c.get("archived") and c.get("key"): bykey.setdefault(nk(c["key"]), []).append(i)
+    # рядок без ID: шукаємо живу картку з тією ж позицією (одну) — нові картки ще не мають ID у таблиці
+    data = []
+    for r in rows[1:]:
+        cid = col(r, "ID")
+        if not cid.startswith("AB-"):
+            hit = bykey.get(nk(col(r, "Позиція (DATA)")), [])
+            if len(hit) != 1: continue
+            cid = hit[0]
+        data.append((cid, r))
     if len(data) < 20:
         sys.exit("catalog: підозріло мало рядків (%d) — нічого не змінюю" % len(data))
 
-    con = sqlite3.connect(DB)
-    cards = {r[0]: json.loads(r[1]) for r in con.execute("SELECT id, data FROM products")}
     changed = 0
-    for r in data:
-        cid = col(r, "ID")
+    for cid, r in data:
         c = cards.get(cid)
         if not c or c.get("archived"):
             print("!! %s: немає такої живої картки" % cid); continue
