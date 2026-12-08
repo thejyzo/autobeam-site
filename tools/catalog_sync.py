@@ -79,7 +79,7 @@ def main():
             new["pn"] = pn
         alt_raw = col(r, "Інші номери")
         if alt_raw:
-            alt = [re.sub(r"\s*\(.*?\)\s*", "", a).strip() for a in re.split(r"[,;]", alt_raw)]
+            alt = [a.strip() for a in re.split(r"[,;]", re.sub(r"\s*\(.*?\)\s*", " ", alt_raw))]   # спершу прибрати (примітки, з комами), потім ділити
             new["pn_alt"] = [a for a in dict.fromkeys(alt) if a and npn(a) != npn(new.get("pn"))]
         price = re.sub(r"[^\d.]", "", col(r, "Ціна, $").replace(",", "."))
         if price:
