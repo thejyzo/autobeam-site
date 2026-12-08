@@ -74,6 +74,8 @@ def main():
                  years=f["years"], side=f["side"], trim=f["trim"], show=True)
         if f["kind"] in ("Скло фари", "Корпус фари", "Маска фари") and not c.get("status_manual"):
             c["status_manual"] = "В наявності"      # власник 06.12: скло й корпуси завжди в наявності, поки не нова партія
+        if f["kind"] in ("Скло фари", "Корпус фари", "Маска фари"):
+            c.setdefault("original", "Нова деталь"); c.setdefault("state", "Нове")   # нова, не оригінал; без слова «аналог» (власник 08.12)
         if c.get("archived"): c["archived"] = False
         if c.get("olx_dupes"): c["olx_dupes"] = []
         if c.get("status_manual") == "Приховати": c["status_manual"] = ""

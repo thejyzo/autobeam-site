@@ -359,10 +359,12 @@ def describe(it):
     p1 = f'{kind_l} {side} для {full}' + (f' {it["years"]}' if it["years"] else "") + (f', {light}' if light else "") + "."
     if it["type"] == "Аналог":
         p1 += f' Це аналог {it["avto_maker"] or ""} (не оригінал) для авто з ринку США' + (f', відповідник оригіналу {", ".join(it["pn_alt"][:3])}' if it["pn_alt"] else "") + "."
+    elif it["type"] == "Нова деталь":   # скло / корпус / маска фари: нова, не оригінал (слово «аналог» лякає — власник 08.12)
+        p1 += " Нова деталь (не оригінал), підходить на оригінальну фару для ринку США."
     else:
         p1 += " Оригінал з авто для ринку США."
     g = "m" if masc else ("pl" if kind == "ДХВ" else "f")
-    p1 += " Стан: " + ({"m": "новий.", "f": "нова.", "pl": "нові."}[g] if it["state"] == "Нове" else {"m": "вживаний, перевірений перед продажем.", "f": "вживана, перевірена перед продажем.", "pl": "вживані, перевірені перед продажем."}[g])
+    if it["type"] != "Нова деталь": p1 += " Стан: " + ({"m": "новий.", "f": "нова.", "pl": "нові."}[g] if it["state"] == "Нове" else {"m": "вживаний, перевірений перед продажем.", "f": "вживана, перевірена перед продажем.", "pl": "вживані, перевірені перед продажем."}[g])
     nums = [it["pn"]] + [x for x in it["pn_alt"] if x != it["pn"]] if it["pn"] else []
     if it["type"] == "Аналог" and nums:
         p2 = f'Номер {it["avto_maker"] or "аналога"}: {nums[0]}. '
@@ -727,7 +729,7 @@ def main():
         thumbs = "".join(f'<button class="thumb{" active" if n==0 else ""}" data-src="{pimg(p, "1200x900")}"><img src="{pimg(p, "200x150")}" alt=""></button>' for n, p in enumerate(it["photos"]))
         specs = [("Наявність", ST_LABEL[it["st"]]), *((("Номер " + (it["avto_maker"] or "аналога"), it["pn"]), ("Відповідник оригіналу", ", ".join(it["pn_alt"]))) if it["type"] == "Аналог" else
                    (("Парт-номер", ", ".join([it["pn"]] + it["pn_alt"]) if it["pn"] else ""),)), ("Марка", it["brand"]), ("Тип", it["kind"]), ("Сторона", (it.get("sl", "").lower() + " — ціна за 1 шт.") if it["side"].startswith("Пара") else it.get("sl") or it["side"]),
-                 ("Світло", it["light"]), ("Роки", it["years"]), ("Стан", it["state"]), ("Походження", ("Аналог " + it["avto_maker"] + ", для авто з ринку США").replace("  ", " ") if it["type"] == "Аналог" else "Оригінал, США")]
+                 ("Світло", it["light"]), ("Роки", it["years"]), ("Стан", it["state"]), ("Походження", ("Аналог " + it["avto_maker"] + ", для авто з ринку США").replace("  ", " ") if it["type"] == "Аналог" else ("Нова деталь (не оригінал), підходить на оригінальну фару" if it["type"] == "Нова деталь" else "Оригінал, США"))]
         spec_html = "".join(f"<tr><th>{k}</th><td>{esc(v)}</td></tr>" for k, v in specs if v)
         ld = json.dumps({"@context": "https://schema.org", "@type": "Product", "name": it["name"], "sku": it["pn"] or str(it["id"]),
             "mpn": it["pn"] or None, "brand": {"@type": "Brand", "name": it["brand"]}, "image": [aimg(p) for p in it["photos"]],
@@ -736,14 +738,14 @@ def main():
                        "itemCondition": "https://schema.org/UsedCondition" if it["state"] == "Вживане" else "https://schema.org/NewCondition",
                        "url": f"{CFG['site_url']}/fary/{it['slug']}.html"}}, ensure_ascii=False)
         p = page("product.html", base="../", title=f"{it['name']} — купити | AutoBeam",
-                 description=f"{it['name']}. {('Парт-номер ' + it['pn'] + '. ') if it['pn'] else ''}{ST_LABEL[it['st']]}. {('Аналог ' + it['avto_maker'] + ' (не оригінал)') if it['type'] == 'Аналог' else 'Оригінал зі США'}, гарантія 14 днів. Доставка по Україні.",
+                 description=f"{it['name']}. {('Парт-номер ' + it['pn'] + '. ') if it['pn'] else ''}{ST_LABEL[it['st']]}. {('Аналог ' + it['avto_maker'] + ' (не оригінал)') if it['type'] == 'Аналог' else ('Нова деталь (не оригінал), підходить на оригінальну фару' if it['type'] == 'Нова деталь' else 'Оригінал зі США')}, гарантія 14 днів. Доставка по Україні.",
                  canonical=f"{CFG['site_url']}/fary/{it['slug']}.html", og_image=aimg(it["photos"][0]), jsonld=ld,
                  name=esc(it["name"]), brand=esc(it["brand"]), kind=esc(it["kind"]), price_usd=it["price"], price_html=pprice(it), model=it["model"],
                  price_attr=(f'data-usd="{it["price"]}"' if it["price"] else ""), status_html=stag(it["st"], it.get("qty") or 0).replace('class="tag', 'class="p-status tag'),
                  book_html=(f'<button class="btn btn-book" type="button" data-req="book" data-part="{esc(it["name"] + (" (" + it["pn"] + ")" if it["pn"] else ""))}">Забронювати</button>'
                             if it["st"] in ("in", "soon") else f'<button class="btn btn-book" type="button" data-req="price" data-part="{esc(it["name"] + (" (" + it["pn"] + ")" if it["pn"] else ""))}">Дізнатися ціну й термін</button>'),
                  olx_html=(f'<a class="olx-link" href="{it["olx"]}" target="_blank" rel="noopener" data-track="olx" data-ctx="product">Це оголошення на OLX →</a>' if it["olx"] else ""),
-                 origin_tag=(f'Аналог {esc(it["avto_maker"])}' if it["type"] == "Аналог" else "Оригінал зі США"), model_label=esc(it["brand"] + " " + next((m for m, rx, _ in MODELS.get(it["brand"], []) if mslug(it["brand"], m) == it["model"]), "")), pn=esc(it["pn"] or "—"),
+                 origin_tag=(f'Аналог {esc(it["avto_maker"])}' if it["type"] == "Аналог" else ("Нова деталь" if it["type"] == "Нова деталь" else "Оригінал зі США")), model_label=esc(it["brand"] + " " + next((m for m, rx, _ in MODELS.get(it["brand"], []) if mslug(it["brand"], m) == it["model"]), "")), pn=esc(it["pn"] or "—"),
                  main_img=pimg(it["photos"][0], "1200x900"), thumbs=thumbs, specs=spec_html, olx_url=it["olx"],
                  cta=contact_buttons("product"), related="\n".join(card(r, "../") for r in rel), pn_raw=esc(it["pn"]), pid=it["id"],
                  desc="".join(("<p class='muted small'>" if t.startswith("Також шукають") else "<p>") + esc(t) + "</p>" for t in describe(it)))
