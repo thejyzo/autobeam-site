@@ -82,8 +82,12 @@ def contact_buttons(ctx, cls="", part=""):
 
 VER = datetime.datetime.now().strftime("%y%m%d%H%M")
 TR = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", ["a","b","v","h","g","d","e","ie","zh","z","y","i","i","i","k","l","m","n","o","p","r","s","t","u","f","kh","ts","ch","sh","shch","","iu","ia"]))
+LATIN = {"галоген": "halogen", "ксенон": "xenon", "аналог": "analog", "дхв": "drl", "дхо": "drl"}
+OLD_LATIN = {"halogen": "halohen", "xenon": "ksenon", "analog": "analoh"}   # як писались адреси до 09.12 — для переадресації
+
 def slugify(t):
-    t = t.lower().replace("галоген", "halogen")   # власник 09.12: в адресах «halogen», не «halohen»
+    t = t.lower()
+    for ua, en in LATIN.items(): t = t.replace(ua, en)   # власник 09.12: технічні слова в адресах — як латиницею (halogen, не halohen)
     t = "".join(TR.get(ch, ch) for ch in t)
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
 
@@ -801,7 +805,13 @@ def main():
             f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
             f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}")</script>'
             f'<a href="{dest}">Перейти</a>', encoding="utf-8")
-    REDIRECTS.extend((x["slug"].replace("halogen", "halohen"), x["slug"]) for x in items + orders if "halogen" in x["slug"])   # старі адреси «halohen» -> нові
+    for x in items + orders:   # старі адреси (halohen, ksenon, analoh, dkhv/dkho) -> нові
+        old = x["slug"]
+        for en, ua in OLD_LATIN.items(): old = old.replace(en, ua)
+        if old.startswith("drl-") or "-drl-" in old:
+            nm = (x.get("name") or "").lower()
+            if "дхв" in nm or "дхо" in nm: old = re.sub(r"(^|-)drl(-|$)", r"\1" + ("dkhv" if "дхв" in nm else "dkho") + r"\2", old, count=1)
+        if old != x["slug"]: REDIRECTS.append((old, x["slug"]))
     for old, new in REDIRECTS:
         if (OUT / "fary" / f"{old}.html").exists(): continue
         (OUT / "fary" / f"{old}.html").write_text(
