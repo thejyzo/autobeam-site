@@ -83,7 +83,8 @@ def contact_buttons(ctx, cls="", part=""):
 VER = datetime.datetime.now().strftime("%y%m%d%H%M")
 TR = dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", ["a","b","v","h","g","d","e","ie","zh","z","y","i","i","i","k","l","m","n","o","p","r","s","t","u","f","kh","ts","ch","sh","shch","","iu","ia"]))
 def slugify(t):
-    t = "".join(TR.get(ch, ch) for ch in t.lower())
+    t = t.lower().replace("галоген", "halogen")   # власник 09.12: в адресах «halogen», не «halohen»
+    t = "".join(TR.get(ch, ch) for ch in t)
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
 
 def load_orders():
@@ -800,6 +801,7 @@ def main():
             f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
             f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}")</script>'
             f'<a href="{dest}">Перейти</a>', encoding="utf-8")
+    REDIRECTS.extend((x["slug"].replace("halogen", "halohen"), x["slug"]) for x in items + orders if "halogen" in x["slug"])   # старі адреси «halohen» -> нові
     for old, new in REDIRECTS:
         if (OUT / "fary" / f"{old}.html").exists(): continue
         (OUT / "fary" / f"{old}.html").write_text(
