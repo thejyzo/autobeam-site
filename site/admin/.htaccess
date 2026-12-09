@@ -1,5 +1,0 @@
-<FilesMatch "^_">
-  Require all denied
-</FilesMatch>
-Options -Indexes
-Header set X-Robots-Tag "noindex, nofollow"
