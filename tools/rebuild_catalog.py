@@ -90,9 +90,7 @@ def main():
             c["olx_id"], c["olx_active"] = a["id"], a.get("status") == "active"
             if a["images"] and (not c.get("photos") or not same_ad):
                 c["photos"] = list(a["images"])
-            if not c.get("pn"):
-                pn, alt = pick_pn(a.get("part_num"), SIDE.get(f["side"], ""))
-                if pn: c["pn"] = pn; c["pn_alt"] = [x for x in (c.get("pn_alt") or []) + alt if npn(x) != npn(pn)]
+            # номери в картки — лише з «Каталогу» (catalog_sync --exact), з оголошень не підставляємо (власник 09.12)
             if not c.get("price") and a.get("price"):
                 c["price"], c["currency"] = a["price"], a.get("currency") or "USD"
         out.append((cid, old, c))
