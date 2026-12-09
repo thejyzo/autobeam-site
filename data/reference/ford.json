@@ -12,9 +12,11 @@
    "model": "Escape",
    "gen": "MK4",
    "years": "2020-2022",
-   "variant": "галоген без проектора (S)",
+   "variant": "галоген без LED ДХО (S)",
    "left": [
-    "LJ6Z-13008-B"
+    "LJ6Z-13008-B",
+    "LJ6B-13W030-AH",
+    "LJ6B-13W030-BF"
    ],
    "right": [],
    "keys": [
@@ -24,7 +26,8 @@
    "confidence": "high",
    "sources": [
     "aletoparts LJ6Z-13008-B: 'Escape. Left. Halogen, 2020-22, without projector lamp.'",
-    "fordoempartsdirect 2021 Escape headlamp components"
+    "fordoempartsdirect 2021 Escape headlamp components",
+    "власник 09.12.2026: фара з наклейкою W030 (рядок 526, оголошення 911008742) — галоген БЕЗ ДХО; aleto.ua LJ6B13W030AH «ліва, галоген»"
    ]
   },
   {
@@ -33,12 +36,12 @@
    "years": "2020-2022",
    "variant": "галоген з проектором + LED DRL (SE, SEL)",
    "left": [
-    "LJ6Z-13008-D",
-    "LJ6B-13W030-AH"
+    "LJ6Z-13008-D"
    ],
    "right": [
     "LJ6Z-13008-C",
-    "LJ6B-13W029-AH"
+    "LJ6B-13W029-BH",
+    "LJ6B-13W029-BF"
    ],
    "keys": [
     "Ford Escape 20-22 Halogen + DRL LH",
@@ -46,7 +49,7 @@
     "Ford Escape 20-22 Halogen LH",
     "Ford Escape 20-22 Halogen RH"
    ],
-   "confidence": "high (сервісні), medium (LJ6B-13W029-AH права — за парою та вашим оголошенням)",
+   "confidence": "high (сервісні); LJ6B-13W029-B… = галоген + LED ДХО, права — підтвердив власник 09.12.2026 (фото)",
    "sources": [
     "fordoempartsdirect: 'Escape. Left/Right. Halogen, 2020-22, with projector lamp.'",
     "aletoparts 'halogen headlight with LED DRL' LJ6Z13008D (L) / LJ6Z13008C (R)",
@@ -61,13 +64,16 @@
    "variant": "LED (Level 3 LED, Titanium)",
    "left": [
     "LJ6Z-13008-H",
-    "LJ6Z-13008-F"
+    "LJ6Z-13008-F",
+    "LJ6B-13E015-AJ",
+    "LJ6B-13E015-AK"
    ],
    "right": [
     "LJ6Z-13008-T",
     "LJ6Z-13008-G",
     "LJ6Z-13008-E",
-    "LJ6B-13E014-AF"
+    "LJ6B-13E014-AF",
+    "LJ6B-13E014-AG"
    ],
    "keys": [
     "Ford Escape 20-22 Titanium Full LED LH",
@@ -77,7 +83,8 @@
    "confidence": "high",
    "sources": [
     "aletoparts LJ6B-13E014-AF → catalog LJ6Z-13008-T: 'Escape. Level 3 led. Right. Led, 2021-22.' crosses LJ6Z13008G/E",
-    "aletoparts LJ6Z13008H: 'Escape. Level 3 led. Left. Led, 2021-22.' crosses LJ6Z13008F"
+    "aletoparts LJ6Z13008H: 'Escape. Level 3 led. Left. Led, 2021-22.' crosses LJ6Z13008F",
+    "пара OLX 908641931 (власник): R LJ6B-13E014-AF, L LJ6B-13E015-AJ, Titanium"
    ]
   },
   {

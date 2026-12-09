@@ -1,0 +1,36 @@
+[
+ {
+  "id": "AB-0014",
+  "set": {
+   "pn": "LJ6B-13E015-AJ"
+  },
+  "pn_alt_remove": [
+   "LJ6B-13W030-AH",
+   "LJ6B-13E015-AJ"
+  ],
+  "pn_alt_add": [
+   "LJ6B-13E015-AK"
+  ],
+  "why": "Titanium Full LED LH: номер з пари OLX (LJ6B-AF/AJ); W030-AH — галогенна ліва без ДХО (власник 09.12)"
+ },
+ {
+  "id": "AB-0015",
+  "set": {
+   "pn": "LJ6B-13E014-AF"
+  },
+  "pn_alt_remove": [
+   "LJ6B-13W029-BH"
+  ],
+  "pn_alt_add": [
+   "LJ6B-13E014-AG"
+  ],
+  "why": "Titanium Full LED RH: W029-BH — галоген + LED ДХО права (інша фара)"
+ },
+ {
+  "id": "AB-0009",
+  "pn_alt_add": [
+   "LJ6B-13W030-AH"
+  ],
+  "why": "Halogen LH без ДХО: W030-AH = та сама фара (оголошення 911008742)"
+ }
+]
