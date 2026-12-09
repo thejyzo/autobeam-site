@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """«Каталог» (Google Sheets, AutoBeam — БД остатків) -> cards: part number, other numbers, price ($), DATA position. Python 3.6.
 Usage:  python3 tools/catalog_sync.py          # preview: what would change
+        python3 tools/catalog_sync.py data/catalog_….csv --exact [--yes]   # cards = «Каталог» exactly: other numbers as in the sheet (empty clears), old avto.pro code removed
         python3 tools/catalog_sync.py --yes    # apply (history kept, site rebuilds)
 deploy.sh runs it with --yes every 15 min once ~/autobeam_data/catalog_sync.on exists (owner switches it on after a preview).
 
@@ -30,6 +31,8 @@ def url():
 
 def main():
     apply = "--yes" in sys.argv
+    exact = "--exact" in sys.argv
+    nopn = []
     fa = [a for a in sys.argv[1:] if a.endswith(".csv")]
     if fa:                                   # разово з файлу: python3 tools/catalog_sync.py data/catalog_….csv [--yes]
         raw = open(fa[0], encoding="utf-8-sig").read()
@@ -78,7 +81,13 @@ def main():
         if pn:
             new["pn"] = pn
         alt_raw = col(r, "Інші номери")
-        if alt_raw:
+        if exact:                            # «Каталог» = єдине джерело: інші номери рівно як у таблиці, старий код avto.pro прибрати
+            alt = [a.strip() for a in re.split(r"[,;]", re.sub(r"\s*\(.*?\)\s*", " ", alt_raw))] if alt_raw else []
+            new["pn_alt"] = [a for a in dict.fromkeys(alt) if a and npn(a) != npn(new.get("pn"))]
+            new["avto_code"] = ""
+            if not pn and c.get("pn"):
+                nopn.append("%s %s: у картці %s, у «Каталозі» порожньо" % (cid, c.get("key"), c["pn"]))
+        elif alt_raw:
             alt = [a.strip() for a in re.split(r"[,;]", re.sub(r"\s*\(.*?\)\s*", " ", alt_raw))]   # спершу прибрати (примітки, з комами), потім ділити
             new["pn_alt"] = [a for a in dict.fromkeys(alt) if a and npn(a) != npn(new.get("pn"))]
         price = re.sub(r"[^\d.]", "", col(r, "Ціна, $").replace(",", "."))
@@ -96,12 +105,15 @@ def main():
             now = int(time.time())
             con.execute("INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)", (cid, json.dumps(c, ensure_ascii=False), now, "catalog_sync"))
             con.execute("UPDATE products SET data=?, updated=? WHERE id=?", (json.dumps(new, ensure_ascii=False), now, cid))
+    if nopn:
+        print("\nНомер є лише в картці (у «Каталозі» порожньо) — не чіпаю, треба вписати в «Каталог» або прибрати:")
+        for x in nopn: print("  " + x)
     if apply and changed:
         con.commit()
         (DATA / "publish").touch()
         print("catalog: оновлено карток: %d" % changed)
     elif not apply:
-        print("\nКарток зі змінами: %d. Це попередній перегляд. Застосувати: python3 tools/catalog_sync.py --yes" % changed)
+        print("\nКарток зі змінами: %d. Це попередній перегляд. Застосувати: python3 tools/catalog_sync.py %s --yes" % (changed, " ".join(a for a in sys.argv[1:] if a != "--yes")))
 
 
 main()
