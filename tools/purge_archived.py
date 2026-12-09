@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Delete old archived cards for good (owner 09.12.2026: «видали взагалі копії старі»). Python 3.6.
 Usage:  python3 tools/purge_archived.py          # preview: what will be deleted
-        python3 tools/purge_archived.py --yes    # delete: archived cards + their edit history
+        python3 tools/purge_archived.py --yes    # delete: archived cards, their edit history and photo folders
 Before deleting, one copy of the whole database is saved next to it (products.before-purge.sqlite) —
 delete that file by hand once the site has been checked."""
 import json, shutil, sqlite3, sys
@@ -25,5 +25,8 @@ con.executemany("DELETE FROM products WHERE id=?", [(i,) for i in ids])
 con.executemany("DELETE FROM history WHERE id=?", [(i,) for i in ids])
 con.commit()
 con.execute("VACUUM")
+MEDIA = Path.home() / "autobeam.com.ua/www/media"
+for i in ids:
+    if (MEDIA / i).is_dir(): shutil.rmtree(str(MEDIA / i))
 (DATA / "publish").touch()
 print("\nВидалено карток: %d. Копія бази до видалення: %s" % (len(ids), DATA / "products.before-purge.sqlite"))
