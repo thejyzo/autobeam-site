@@ -89,12 +89,15 @@ def main():
             new["pn_alt"] = [a for a in dict.fromkeys(alt) if a and npn(a) != npn(new.get("pn"))]
             new["avto_code"] = ""
             if not pn and c.get("pn"):
-                nopn.append("%s %s: у картці %s, у «Каталозі» порожньо" % (cid, c.get("key"), c["pn"]))
+                nopn.append("%s %s: %s прибираю (у «Каталозі» порожньо)" % (cid, c.get("key"), c["pn"]))
+                new["pn"] = ""
         elif alt_raw:
             alt = [a.strip() for a in re.split(r"[,;]", re.sub(r"\s*\(.*?\)\s*", " ", alt_raw))]   # спершу прибрати (примітки, з комами), потім ділити
             new["pn_alt"] = [a for a in dict.fromkeys(alt) if a and npn(a) != npn(new.get("pn"))]
         price = re.sub(r"[^\d.]", "", col(r, "Ціна, $").replace(",", "."))
-        if price:
+        if price and c.get("currency") == "UAH" and c.get("price"):
+            pass                             # фіксована ціна в гривнях (скло, корпуси, маски — як на OLX) — $ з таблиці її не замінює
+        elif price:
             p = float(price)
             new["price"], new["currency"] = (int(p) if p.is_integer() else p), "USD"
         diff = [k for k in sorted(set(c) | set(new)) if c.get(k) != new.get(k)]
@@ -116,7 +119,7 @@ def main():
         print("Живі картки, яких немає в «Каталозі»: %d" % len(extra))
         for i in extra: print("  %s %s" % (i, cards[i].get("key")))
     if nopn:
-        print("\nНомер є лише в картці (у «Каталозі» порожньо) — не чіпаю, треба вписати в «Каталог» або прибрати:")
+        print("\nНомер був лише в картці, у «Каталозі» порожньо — прибираю:")
         for x in nopn: print("  " + x)
     if apply and changed:
         con.commit()
