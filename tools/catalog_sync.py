@@ -33,6 +33,7 @@ def main():
     apply = "--yes" in sys.argv
     exact = "--exact" in sys.argv
     nopn = []
+    unmatched = []
     fa = [a for a in sys.argv[1:] if a.endswith(".csv")]
     if fa:                                   # разово з файлу: python3 tools/catalog_sync.py data/catalog_….csv [--yes]
         raw = open(fa[0], encoding="utf-8-sig").read()
@@ -61,7 +62,9 @@ def main():
         cid = col(r, "ID")
         if not cid.startswith("AB-"):
             hit = bykey.get(nk(col(r, "Позиція (DATA)")), [])
-            if len(hit) != 1: continue
+            if len(hit) != 1:
+                if exact: unmatched.append("%s (карток з такою позицією: %d)" % (col(r, "Позиція (DATA)"), len(hit)))
+                continue
             cid = hit[0]
         data.append((cid, r))
     if len(data) < 20:
@@ -105,6 +108,13 @@ def main():
             now = int(time.time())
             con.execute("INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)", (cid, json.dumps(c, ensure_ascii=False), now, "catalog_sync"))
             con.execute("UPDATE products SET data=?, updated=? WHERE id=?", (json.dumps(new, ensure_ascii=False), now, cid))
+    if exact:
+        inrows = {cid for cid, _ in data}
+        extra = sorted(i for i, c in cards.items() if not c.get("archived") and i not in inrows)
+        print("\nРядки «Каталогу» без картки на сайті: %d" % len(unmatched))
+        for x in unmatched: print("  " + x)
+        print("Живі картки, яких немає в «Каталозі»: %d" % len(extra))
+        for i in extra: print("  %s %s" % (i, cards[i].get("key")))
     if nopn:
         print("\nНомер є лише в картці (у «Каталозі» порожньо) — не чіпаю, треба вписати в «Каталог» або прибрати:")
         for x in nopn: print("  " + x)

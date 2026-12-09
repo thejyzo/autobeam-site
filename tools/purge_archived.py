@@ -13,7 +13,10 @@ con = sqlite3.connect(str(DB))
 rows = [(i, json.loads(d)) for i, d in con.execute("SELECT id, data FROM products ORDER BY id")]
 old = [(i, p) for i, p in rows if p.get("archived")]
 live = [i for i, p in rows if not p.get("archived")]
+used_media = {m.split("/")[2] for _, p in rows if not p.get("archived") for m in (p.get("photos") or []) if str(m).startswith("/media/")}
+hidden = [i for i, p in rows if not p.get("archived") and (not p.get("show", True) or p.get("status_manual") == "Приховати")]
 print("Живих карток (лишаються): %d" % len(live))
+print("  з них приховані (не архівні, не чіпаю): %s" % (", ".join(hidden) or "немає"))
 print("Старих архівних карток (видаляються назавжди): %d" % len(old))
 for i, p in old:
     print("  - %s  %s" % (i, p.get("key") or p.get("title") or ""))
@@ -27,6 +30,7 @@ con.commit()
 con.execute("VACUUM")
 MEDIA = Path.home() / "autobeam.com.ua/www/media"
 for i in ids:
+    if i in used_media: print("  фото %s лишаю — їх показує жива картка" % i); continue   # pair photos may have been reused by a live card
     if (MEDIA / i).is_dir(): shutil.rmtree(str(MEDIA / i))
 (DATA / "publish").touch()
 print("\nВидалено карток: %d. Копія бази до видалення: %s" % (len(ids), DATA / "products.before-purge.sqlite"))
