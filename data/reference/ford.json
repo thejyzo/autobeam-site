@@ -16,7 +16,8 @@
    "left": [
     "LJ6Z-13008-B",
     "LJ6B-13W030-AH",
-    "LJ6B-13W030-BF"
+    "LJ6B-13W030-AE",
+    "LJ6B-13W030-AF"
    ],
    "right": [],
    "keys": [
@@ -27,7 +28,8 @@
    "sources": [
     "aletoparts LJ6Z-13008-B: 'Escape. Left. Halogen, 2020-22, without projector lamp.'",
     "fordoempartsdirect 2021 Escape headlamp components",
-    "власник 09.12.2026: фара з наклейкою W030 (рядок 526, оголошення 911008742) — галоген БЕЗ ДХО; aleto.ua LJ6B13W030AH «ліва, галоген»"
+    "власник 09.12.2026: фара з наклейкою W030 (рядок 526, оголошення 911008742) — галоген БЕЗ ДХО; aleto.ua LJ6B13W030AH «ліва, галоген»",
+    "власник 09.12.2026: без ДХО = серія LJ6B-13W030-A…; серія -B… (BF/BH) = з LED ДХО — BF НЕ без ДХО"
    ]
   },
   {
@@ -36,7 +38,8 @@
    "years": "2020-2022",
    "variant": "галоген з проектором + LED DRL (SE, SEL)",
    "left": [
-    "LJ6Z-13008-D"
+    "LJ6Z-13008-D",
+    "LJ6B-13W030-BF (за серією B = з ДХО)"
    ],
    "right": [
     "LJ6Z-13008-C",
