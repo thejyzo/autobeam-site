@@ -76,6 +76,7 @@ function ebayOnOpen() {
     .addItem('📥 Завантажити за 90 днів', 'ebaySync90')
     .addItem('✂️ Розділити вибраний рядок на пару (ліва + права)', 'ebaySplitPair')
     .addItem('📷 Завантажити фото лотів', 'ebayPhotos')
+    .addItem('✔ Перенести всі відмічені', 'ebayTransferTicked')
     .addToUi();
 }
 
@@ -286,10 +287,40 @@ function ebayOnEdit(e) {
       ebayTransfer_(sh, row, v);
       moved = true;
     }
+    // ✔, поставлені швидко поспіль, могли не перенестись (скрипт був зайнятий) — дочищаємо всі відмічені «Новий»
+    if (ebayTransferPending_(sh)) moved = true;
     if (moved) { try { ebayBackfillMain_(); } catch (err) { console.warn('дофарбування: ' + err); } }
   } finally {
     lock.releaseLock();
   }
+}
+
+// Меню: перенести всі рядки з ✔, які ще не перенесені.
+function ebayTransferTicked() {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(30000)) { SpreadsheetApp.getActive().toast('Зайнято, спробуйте ще раз за хвилину', 'eBay', 5); return; }
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(EB.IN);
+    const n = ebayTransferPending_(sh);
+    if (n) { try { ebayBackfillMain_(); } catch (err) { console.warn('дофарбування: ' + err); } }
+    SpreadsheetApp.getActive().toast(n ? 'Перенесено рядків: ' + n : 'Немає відмічених неперенесених рядків', 'eBay', 6);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ebayTransferPending_(sh) {
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+  const all = sh.getRange(2, 1, last - 1, EB.NCOL).getValues();
+  let n = 0;
+  for (let i = all.length - 1; i >= 0; i--) {   // знизу вгору = від старіших до новіших
+    const v = all[i];
+    if (v[EB.C_OK - 1] !== true || String(v[EB.C_STATE - 1]) !== EB.S_NEW || v[EB.C_ROW - 1]) continue;
+    ebayTransfer_(sh, i + 2, sh.getRange(i + 2, 1, 1, EB.NCOL).getValues()[0]);
+    n++;
+  }
+  return n;
 }
 
 function ebayTransfer_(sh, row, v) {
