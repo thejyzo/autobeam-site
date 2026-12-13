@@ -21,6 +21,7 @@ fi
 [ -f "$DATA/products.sqlite" ] || php "$REPO/server/import_products.php"
 [ -f "$DATA/data_keys.json" ] || cp "$REPO/data/data_keys.json" "$DATA/"
 php "$REPO/server/stock.php" || true
+python3 "$REPO/tools/mirror_photos.py" >> "$DATA/mirror_photos.log" 2>&1 && [ -n "$(tail -1 "$DATA/mirror_photos.log" | grep -v 'скопійовано: 0,')" ] && NEED="$NEED photos" || true   # фото OLX → .jpg для avto.pro
 # «Каталог» (БД остатків) → картки: номер, ціна, позиція. Вмикає власник: touch ~/autobeam_data/catalog_sync.on
 [ -f "$DATA/catalog_sync.on" ] && { python3 "$REPO/tools/catalog_sync.py" --yes || true; }
 php "$REPO/tools/novapay_poll.php" >> "$DATA/novapay.log" 2>&1 || { rc=$?; echo "$(date '+%F %T') novapay_poll exit $rc (php $(php -r 'echo PHP_VERSION;' 2>&1))" >> "$DATA/novapay.log"; }   # NovaPay → бот «Каса» (якщо налаштовано); будь-який вивід/падіння — у журнал

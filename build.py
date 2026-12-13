@@ -395,6 +395,21 @@ def describe(it):
     return [x for x in (p1, p2, p3, p4) if x]
 
 
+def feed_photos(urls):
+    """Photo links for avto.pro: only links ending in .jpg (avto.pro needs an extension and splits cells on ';' and ',').
+    Own photos -> site URL; OLX CDN photos -> the copy made by tools/mirror_photos.py (skipped until it exists)."""
+    import hashlib
+    out = []
+    for u in urls:
+        if "olxcdn.com" in u:
+            n = hashlib.md5(u.encode("utf-8")).hexdigest() + ".jpg"
+            if (MEDIA_DIR / "olx" / n).exists(): out.append(CFG["site_url"] + "/media/olx/" + n)
+        elif u.startswith("/media/") and u.lower().endswith(".jpg"):
+            out.append(CFG["site_url"] + u)
+        if len(out) == 5: break
+    return out
+
+
 def write_feeds(all_items):
     """avto.pro price list (auto-update by URL): Виробник; Код; Ціна; Кількість; Опис; Б/У; Фото.
     In stock -> real quantity; soon (on the way / repair) -> 1 with a note, like before. Prices in USD."""
@@ -414,7 +429,7 @@ def write_feeds(all_items):
         price = it["price"] or round(it["uah"] / CFG["rate_fallback"])
         desc = it["short"] or f'{"ОРИГІНАЛ " if it["type"] == "Оригінал" else ""}{it["name"]} США. {"Нове" if it["state"] == "Нове" else "Б/У"}. Номер запчастини: {it["pn"]}. Ціна за 1 шт.'
         if it["st"] == "soon" and "уточнюйте" not in desc: desc += " В дорозі. Термін постачання уточнюйте."
-        photos = ",".join((u if u.startswith("http") else CFG["site_url"] + u) for u in it["photos"][:5])
+        photos = ",".join(feed_photos(it["photos"]))
         w.writerow([it.get("avto_maker") or MAKER.get(it["brand"], it["brand"].upper()), code, price,
                     max(1, it.get("qty") or 1), desc, "+" if it["state"] != "Нове" else "", "", photos])
     (OUT / "feeds" / f"avtopro-{tok}.csv").write_text("\ufeff" + buf.getvalue(), encoding="utf-8")
