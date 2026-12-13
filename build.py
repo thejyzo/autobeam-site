@@ -396,18 +396,10 @@ def describe(it):
 
 
 def feed_photos(urls):
-    """Photo links for avto.pro: only links ending in .jpg (avto.pro needs an extension and splits cells on ';' and ',').
-    Own photos -> site URL; OLX CDN photos -> the copy made by tools/mirror_photos.py (skipped until it exists)."""
-    import hashlib
-    out = []
-    for u in urls:
-        if "olxcdn.com" in u:
-            n = hashlib.md5(u.encode("utf-8")).hexdigest() + ".jpg"
-            if (MEDIA_DIR / "olx" / n).exists(): out.append(CFG["site_url"] + "/media/olx/" + n)
-        elif u.startswith("/media/") and u.lower().endswith(".jpg"):
-            out.append(CFG["site_url"] + u)
-        if len(out) == 5: break
-    return out
+    """Photo links for avto.pro: only our own .jpg files (avto.pro needs a file extension and splits cells on ';' and ',').
+    OLX CDN links are skipped — tools/mirror_photos.py --yes moves them to www/media/<id>/."""
+    out = [CFG["site_url"] + u for u in urls if u.startswith("/media/") and u.lower().endswith(".jpg")]
+    return out[:5]
 
 
 def write_feeds(all_items):

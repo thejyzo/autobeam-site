@@ -1,50 +1,74 @@
 #!/usr/bin/env python3
-"""Copy OLX-hosted card photos to our server as .jpg, for the avto.pro feed. Python 3.6.
-avto.pro takes photo links only with a file extension (jpg/png) and splits a cell on ';' and ','.
-OLX CDN links (".../image;s=1200x900;q=80") have neither an extension nor are ';'-free, so avto.pro
-never attached them. Each OLX link is stored once as www/media/olx/<md5 of link>.jpg; build.py uses it.
-Run from deploy.sh (only new links are downloaded). Usage: python3 tools/mirror_photos.py [--max N]"""
-import hashlib, json, os, sqlite3, sys, urllib.request
+"""Copy product photos from the OLX CDN to our own server (www/media/AB-xxxx/) and point the cards at them.
+Python 3.6. Usage:
+  python3 tools/mirror_photos.py            # dry run: how many photos would be downloaded
+  python3 tools/mirror_photos.py --yes      # download + update cards (history + publish)
+  python3 tools/mirror_photos.py --yes --limit 5   # only the first 5 cards (test)
+For every OLX photo two files are saved: <id>.jpg (1600x1200) and <id>_400.jpg (thumbnail).
+A card is updated only if all its OLX photos downloaded fine; otherwise it keeps the OLX links."""
+import json, os, re, sqlite3, sys, time, urllib.request
 from pathlib import Path
 
-DB = os.environ.get("AB_DB", str(Path.home() / "autobeam_data/products.sqlite"))
-MEDIA = Path(os.environ.get("AB_MEDIA", str(Path.home() / "autobeam.com.ua/www/media")))
-PER_CARD = 5            # the feed sends at most 5 photos
+HOME = Path.home()
+DB = os.environ.get("AB_DB", str(HOME / "autobeam_data/products.sqlite"))
+MEDIA = Path(os.environ.get("AB_MEDIA", HOME / "autobeam.com.ua/www/media"))
+RX = re.compile(r"olxcdn\.com/v1/files/([^/;]+)/image")
 
-
-def name(url):
-    return hashlib.md5(url.encode("utf-8")).hexdigest() + ".jpg"
-
+def fetch(url, dest):
+    if dest.exists() and dest.stat().st_size > 2000:
+        return True
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 AutoBeam media mirror"})
+            data = urllib.request.urlopen(req, timeout=30).read()
+            if len(data) < 2000 or data[:2] != b"\xff\xd8":
+                raise ValueError("not a jpeg (%d bytes)" % len(data))
+            tmp = dest.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.rename(dest)
+            return True
+        except Exception as e:
+            err = e
+            time.sleep(2 * (attempt + 1))
+    print("   !! %s: %s" % (url, err))
+    return False
 
 def main():
-    limit = int(sys.argv[sys.argv.index("--max") + 1]) if "--max" in sys.argv else 400
-    out = MEDIA / "olx"
-    out.mkdir(parents=True, exist_ok=True)
+    apply = "--yes" in sys.argv
+    limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else 0
     con = sqlite3.connect(DB)
-    got = bad = 0
-    for (raw,) in con.execute("SELECT data FROM products"):
+    rows = con.execute("SELECT id, data FROM products ORDER BY id").fetchall()
+    todo = [(pid, raw) for pid, raw in rows if any(RX.search(u or "") for u in json.loads(raw).get("photos", []))]
+    total = sum(sum(1 for u in json.loads(raw).get("photos", []) if RX.search(u or "")) for _, raw in todo)
+    print("Карток з фото на OLX: %d, фото: %d" % (len(todo), total))
+    if not apply:
+        print("Попередній перегляд. Щоб завантажити, додайте --yes"); return
+    done = 0
+    for pid, raw in todo[:limit or None]:
         p = json.loads(raw)
-        for u in [x for x in p.get("photos") or [] if "olxcdn.com" in x][:PER_CARD]:
-            f = out / name(u)
-            if f.exists() or got >= limit:
-                continue
-            try:
-                req = urllib.request.Request(u, headers={"Accept": "image/jpeg,image/*;q=0.5", "User-Agent": "Mozilla/5.0 AutoBeam"})
-                data = urllib.request.urlopen(req, timeout=20).read()
-            except Exception as e:
-                bad += 1
-                print("помилка", p.get("id"), u[:60], e)
-                continue
-            if data[:3] != b"\xff\xd8\xff":          # not a JPEG (e.g. webp) -> skip, avto.pro wants one extension
-                bad += 1
-                print("не jpg", p.get("id"), u[:60])
-                continue
-            tmp = f.with_suffix(".part")
-            tmp.write_bytes(data)
-            tmp.rename(f)
-            got += 1
-    print("Фото OLX скопійовано: {}, помилок: {}, усього в {}: {}".format(got, bad, out, len(list(out.glob("*.jpg")))))
+        folder = MEDIA / pid
+        folder.mkdir(parents=True, exist_ok=True)
+        new, ok = [], True
+        for u in p.get("photos", []):
+            m = RX.search(u or "")
+            if not m:
+                new.append(u); continue
+            fid = re.sub(r"[^0-9A-Za-z_-]", "", m.group(1))
+            base = "https://ireland.apollo.olxcdn.com/v1/files/%s/image" % m.group(1)
+            big, small = folder / (fid + ".jpg"), folder / (fid + "_400.jpg")
+            if fetch(base + ";s=1600x1200;q=85", big) and fetch(base + ";s=400x300;q=80", small):
+                new.append("/media/%s/%s.jpg" % (pid, fid))
+            else:
+                ok = False; break
+        if not ok:
+            print("%s: пропущено (не всі фото завантажились), лишаються посилання OLX" % pid); continue
+        con.execute("INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)", (pid, raw, int(time.time()), "mirror_photos"))
+        p["photos"] = new
+        con.execute("UPDATE products SET data=?, updated=? WHERE id=?", (json.dumps(p, ensure_ascii=False), int(time.time()), pid))
+        con.commit(); done += 1
+        print("%s: %d фото" % (pid, len(new)))
+    if done:
+        Path(Path(DB).parent / "publish").touch()
+    print("Оновлено карток: %d" % done)
 
-
-if __name__ == "__main__":
-    main()
+main()
