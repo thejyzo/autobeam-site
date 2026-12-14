@@ -38,7 +38,8 @@ def main():
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else 0
     con = sqlite3.connect(DB)
     rows = con.execute("SELECT id, data FROM products ORDER BY id").fetchall()
-    todo = [(pid, raw) for pid, raw in rows if any(RX.search(u or "") for u in json.loads(raw).get("photos", []))]
+    only = [a for a in sys.argv[1:] if a.startswith("AB-")]          # python3 tools/mirror_photos.py AB-0405 [--yes] — лише ці картки
+    todo = [(pid, raw) for pid, raw in rows if (not only or pid in only) and any(RX.search(u or "") for u in json.loads(raw).get("photos", []))]
     total = sum(sum(1 for u in json.loads(raw).get("photos", []) if RX.search(u or "")) for _, raw in todo)
     print("Карток з фото на OLX: %d, фото: %d" % (len(todo), total))
     if not apply:

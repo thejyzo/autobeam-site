@@ -44,9 +44,11 @@ def main():
     if busy:
         print("   (з цією позицією вже є заповнені картки: {} — їх не чіпаю)".format(", ".join(busy)))
 
-    pdir = REPO / spec["photos_dir"]
-    pics = sorted(f for f in pdir.glob("*.jpg") if not f.name.endswith("_400.jpg"))
-    urls = ["/media/{}/{}".format(cid, f.name) for f in pics]
+    # Фото: або файли з photos_dir, або (без photos_dir) посилання OLX у set.photos — їх потім
+    # перенесе на наш сервер tools/mirror_photos.py --yes.
+    pdir = REPO / spec["photos_dir"] if spec.get("photos_dir") else None
+    pics = sorted(f for f in pdir.glob("*.jpg") if not f.name.endswith("_400.jpg")) if pdir else []
+    urls = ["/media/{}/{}".format(cid, f.name) for f in pics] if pdir else list(spec.get("set", {}).get("photos") or [])
 
     base = dict(id=cid, key=key, kind="Фара", brand="", model="", body="", years="", side="", trim="", pn="", pn_alt=[],
                 title="", description="", short="", price="", currency="USD", state="Вживане", original="Оригінал",
@@ -60,7 +62,7 @@ def main():
         if a != b:
             s = repr(b)
             print("   {}: {}".format(k, s if len(s) < 140 else s[:137] + "..."))
-    print("   фото: {} шт. -> {}/{}/".format(len(pics), MEDIA, cid))
+    print("   фото: {} шт. -> {}".format(len(urls), "{}/{}/".format(MEDIA, cid) if pdir else "посилання OLX (далі mirror_photos.py --yes)"))
     if not apply:
         print("\nЦе попередній перегляд. Щоб застосувати, додайте --yes"); return
 
