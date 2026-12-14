@@ -56,12 +56,22 @@
     if (a) {
       track(a.dataset.track, a.dataset.ctx);
       // On a product page, put a ready-made message in the clipboard before opening the messenger
-      var prod = document.querySelector('.product');
-      if (prod && (a.dataset.track === 'telegram' || a.dataset.track === 'viber')) {
-        var name = document.querySelector('.p-info h1').textContent.trim();
-        var pn = (document.querySelector('.copy') || {}).dataset;
-        var msg = 'Доброго дня! Цікавить: ' + name + (pn && pn.copy ? ' (парт-номер ' + pn.copy + ')' : '') + '\n' + location.href;
-        copy(msg); toast('Текст запиту скопійовано — вставте його в чат');
+      // Telegram / Viber open with the message already typed (#сайт = the lead came from the site);
+      // on a product page it names the item; the clipboard copy stays as a fallback for old apps
+      if (a.dataset.track === 'telegram' || a.dataset.track === 'viber') {
+        var prod = document.querySelector('.product'), msg;
+        if (prod) {
+          var name = document.querySelector('.p-info h1').textContent.trim();
+          var pn = (document.querySelector('.copy') || {}).dataset;
+          msg = 'Доброго дня! Цікавить: ' + name + (pn && pn.copy ? ' (парт-номер ' + pn.copy + ')' : '') + '\n' + location.href + '\n#сайт';
+          copy(msg); toast('Текст запиту підставлено в чат (і скопійовано)');
+        } else {
+          msg = 'Доброго дня! Пишу з сайту autobeam.com.ua #сайт\n';
+        }
+        var base = a.getAttribute('href').split(/[?&](?:text|draft)=/)[0];
+        a.setAttribute('href', a.dataset.track === 'telegram'
+          ? base + (base.indexOf('?') < 0 ? '?' : '&') + 'text=' + encodeURIComponent(msg)
+          : base + '&draft=' + encodeURIComponent(msg));
       }
     }
     var c = e.target.closest('.copy');
