@@ -819,6 +819,9 @@ def main():
             nm = (x.get("name") or "").lower()
             if "дхв" in nm or "дхо" in nm: old = re.sub(r"(^|-)drl(-|$)", r"\1" + ("dkhv" if "дхв" in nm else "dkho") + r"\2", old, count=1)
         if old != x["slug"]: REDIRECTS.append((old, x["slug"]))
+    rf = ROOT / "data" / "redirects.json"   # ручні переадресації: стара адреса картки -> нова (зміна років тощо)
+    if rf.exists():
+        REDIRECTS.extend((o, n) for o, n in json.loads(rf.read_text(encoding="utf-8")).items() if not o.startswith("_"))
     for old, new in REDIRECTS:
         if (OUT / "fary" / f"{old}.html").exists(): continue
         (OUT / "fary" / f"{old}.html").write_text(

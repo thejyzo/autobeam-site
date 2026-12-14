@@ -17,7 +17,7 @@
     ["Escape / Kuga", "\\bescape\\b|\\bkuga\\b", "2020–2026"],
     ["Fusion", "\\bfusion\\b", "2017–2020"],
     ["Mustang", "\\bmustang\\b(?!\\s*mach)", "2023–2026"],
-    ["Mustang Mach-E", "mach-?e", "2020–2026"]
+    ["Mustang Mach-E", "mach-?e", "2021–2026"]
   ],
   "Honda": [
     ["Insight", "\\binsight\\b", "2019–2022"],

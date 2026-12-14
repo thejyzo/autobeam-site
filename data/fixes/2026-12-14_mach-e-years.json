@@ -1,0 +1,86 @@
+[
+ {
+  "old_key": "Ford Mustang Mach-E 20-23 LED RH",
+  "new_key": "Ford Mustang Mach-E 21-23 LED RH",
+  "set": {
+   "years": "2021–2023"
+  },
+  "replace": [
+   [
+    "2020\\s*[–-]\\s*2023",
+    "2021–2023"
+   ],
+   [
+    "\\b20-23\\b",
+    "21-23"
+   ],
+   [
+    "Mach-E 2020\\b",
+    "Mach-E 2021"
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Mustang Mach-E 20-23 LED LH",
+  "new_key": "Ford Mustang Mach-E 21-23 LED LH",
+  "set": {
+   "years": "2021–2023"
+  },
+  "replace": [
+   [
+    "2020\\s*[–-]\\s*2023",
+    "2021–2023"
+   ],
+   [
+    "\\b20-23\\b",
+    "21-23"
+   ],
+   [
+    "Mach-E 2020\\b",
+    "Mach-E 2021"
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Mustang Mach-E 20-23 LED Reflector RH",
+  "new_key": "Ford Mustang Mach-E 21-23 LED Reflector RH",
+  "set": {
+   "years": "2021–2023"
+  },
+  "replace": [
+   [
+    "2020\\s*[–-]\\s*2023",
+    "2021–2023"
+   ],
+   [
+    "\\b20-23\\b",
+    "21-23"
+   ],
+   [
+    "Mach-E 2020\\b",
+    "Mach-E 2021"
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Mustang Mach-E 20-23 LED Reflector LH",
+  "new_key": "Ford Mustang Mach-E 21-23 LED Reflector LH",
+  "set": {
+   "years": "2021–2023"
+  },
+  "replace": [
+   [
+    "2020\\s*[–-]\\s*2023",
+    "2021–2023"
+   ],
+   [
+    "\\b20-23\\b",
+    "21-23"
+   ],
+   [
+    "Mach-E 2020\\b",
+    "Mach-E 2021"
+   ]
+  ]
+ }
+]
