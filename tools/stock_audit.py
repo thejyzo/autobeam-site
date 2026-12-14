@@ -128,3 +128,5 @@ txt = "\n".join(out)
 print(head)
 for k, title in SECTIONS: print("  {}: {}".format(title, len(L[k])))
 print("Повний звіт: ~/autobeam_data/stock_audit.txt")
+if "--full" in sys.argv:
+    print("\n" + txt)
