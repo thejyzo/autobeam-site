@@ -56,6 +56,8 @@ def main():
     p = dict(old or base)
     p.update(spec.get("set", {}))
     p["id"], p["key"], p["photos"] = cid, key, urls
+    import keywords                       # {KEYWORDS} в описі -> повний блок ключовиків UA/RU/EN (tools/keywords.py)
+    p["description"] = keywords.attach(p.get("description", ""), p)
 
     for k in sorted(set(p) | set(old or {})):
         a, b = (old or {}).get(k), p.get(k)

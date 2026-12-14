@@ -1,0 +1,89 @@
+{
+ "_comment": "Написання марок і моделей для блоку ключовиків (tools/keywords.py). Додавати кожну нову модель: латиниця, кирилиця UA/RU, без дефісів, разом, типові помилки.",
+ "brands": {
+  "Ford": [
+   "Ford",
+   "Форд",
+   "FORD",
+   "Ford USA",
+   "Форд США",
+   "Ford Motor"
+  ],
+  "Lexus": [
+   "Lexus",
+   "Лексус",
+   "LEXUS"
+  ],
+  "Audi": [
+   "Audi",
+   "Ауди",
+   "Ауді",
+   "AUDI"
+  ],
+  "Hyundai": [
+   "Hyundai",
+   "Хюндай",
+   "Хендай",
+   "Хундай",
+   "Хьюндай",
+   "Хюндаи",
+   "HYUNDAI"
+  ]
+ },
+ "models": {
+  "Ford|Mustang Mach-E": [
+   "Mustang Mach-E",
+   "Mustang Mach E",
+   "Mustang MachE",
+   "Mach-E",
+   "Mach E",
+   "MachE",
+   "Mache",
+   "Mach-e",
+   "Мустанг Мач-Е",
+   "Мустанг Мач Е",
+   "Мустанг Мах-Е",
+   "Мустанг Мах Е",
+   "Мач-Е",
+   "Мач Е",
+   "Мах-Е",
+   "Мах Е",
+   "Махе",
+   "Маче",
+   "Мустанг Мак-И",
+   "Mustang Mach-E 1 покоління",
+   "Mustang Mach-E першого покоління",
+   "Mustang Mach-E первого поколения",
+   "Mustang Mach-E 1st gen",
+   "електромобіль Ford",
+   "электромобиль Ford",
+   "Ford EV"
+  ]
+ },
+ "full": {
+  "Ford|Mustang Mach-E": [
+   "Ford Mustang Mach-E",
+   "Ford Mach-E",
+   "Форд Мустанг Мач-Е",
+   "Форд Мач-Е",
+   "Ford Mustang Mach E",
+   "Форд Мустанг Мах-Е",
+   "Ford Mach E",
+   "Форд Мустанг Мач Е"
+  ]
+ },
+ "extra": {},
+ "trims": {
+  "Ford|Mustang Mach-E": [
+   "Select",
+   "Premium",
+   "California Route 1",
+   "GT",
+   "GT Performance Edition",
+   "Extended Range",
+   "Standard Range",
+   "AWD",
+   "RWD"
+  ]
+ }
+}
