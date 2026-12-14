@@ -111,6 +111,45 @@ switch ($act) {
     @touch(DATA . '/publish');
     json_out(['ok' => true]);
 
+  case 'run':                         // консоль без копіювання: лише дозволені скрипти репозиторію (власник 14.12.2026)
+    // {"cmd":"publish_card","args":["data/cards/x.json","--yes"]} -> вивід команди. Без оболонки, лише білий список.
+    $repo = HOME . '/autobeam_repo';
+    $py = trim((string) @shell_exec('command -v python3 2>/dev/null')) ?: '/usr/bin/python3';
+    $php = PHP_BINDIR . '/php';
+    if (!is_executable($php)) $php = trim((string) @shell_exec('command -v php 2>/dev/null')) ?: 'php';
+    $ALLOW = [
+      'pull'            => ['git', '-C', $repo, 'pull', '-q'],
+      'deploy'          => ['sh', $repo . '/deploy.sh', 'force'],
+      'publish_card'    => [$py, 'tools/publish_card.py'],
+      'rename_position' => [$py, 'tools/rename_position.py'],
+      'replace_photos'  => [$py, 'tools/replace_photos.py'],
+      'mirror_photos'   => [$py, 'tools/mirror_photos.py'],
+      'stock_audit'     => [$py, 'tools/stock_audit.py'],
+      'catalog_sync'    => [$py, 'tools/catalog_sync.py'],
+      'cards_list'      => [$py, 'tools/cards_list.py'],
+      'audit'           => [$py, 'tools/audit.py'],
+      'keywords'        => [$py, 'tools/keywords.py'],
+      'olx_publish'     => [$php, 'tools/olx_publish.php'],
+    ];
+    $cmd = (string) ($in['cmd'] ?? '');
+    if (!isset($ALLOW[$cmd])) json_out(['ok' => false, 'error' => 'команда не дозволена', 'allowed' => array_keys($ALLOW)], 400);
+    $args = array_values((array) ($in['args'] ?? []));
+    foreach ($args as $a) {
+      $a = (string) $a;
+      if (!preg_match('~^(--yes|--exact|--limit|\d{1,4}|AB-\d{4}(-[LR])?|[A-Z0-9-]{4,30}|data/[A-Za-z0-9_./-]+\.(json|csv))$~', $a) || strpos($a, '..') !== false)
+        json_out(['ok' => false, 'error' => 'недозволений аргумент: ' . $a], 400);
+    }
+    if (in_array($cmd, ['pull', 'deploy'], true)) $args = [];
+    @set_time_limit(600);
+    $line = implode(' ', array_map('escapeshellarg', array_merge($ALLOW[$cmd], $args))) . ' 2>&1';
+    $t0 = microtime(true);
+    $env = 'HOME=' . escapeshellarg(HOME) . ' PATH=' . escapeshellarg('/usr/local/bin:/usr/bin:/bin:' . getenv('PATH')) . ' PYTHONIOENCODING=utf-8 ';
+    $out = []; $rc = 0;
+    exec('cd ' . escapeshellarg($repo) . ' && ' . $env . $line, $out, $rc);
+    $txt = implode("\n", $out);
+    @file_put_contents(DATA . '/ops.log', date('c') . ' ' . client_ip() . " rc=$rc $cmd " . implode(' ', $args) . "\n" . mb_substr($txt, 0, 4000) . "\n\n", FILE_APPEND);
+    json_out(['ok' => $rc === 0, 'rc' => $rc, 'sec' => round(microtime(true) - $t0, 1), 'out' => mb_substr($txt, 0, 60000)]);
+
   case 'logout':
     $_SESSION = []; session_destroy();
     json_out(['ok' => true]);
