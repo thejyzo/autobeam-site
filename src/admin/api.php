@@ -143,7 +143,7 @@ switch ($act) {
     @set_time_limit(600);
     $line = implode(' ', array_map('escapeshellarg', array_merge($ALLOW[$cmd], $args))) . ' 2>&1';
     $t0 = microtime(true);
-    $env = 'HOME=' . escapeshellarg(HOME) . ' PATH=' . escapeshellarg('/usr/local/bin:/usr/bin:/bin:' . getenv('PATH')) . ' PYTHONIOENCODING=utf-8 ';
+    $env = 'HOME=' . escapeshellarg(HOME) . ' PATH=' . escapeshellarg(dirname($php) . ':' . HOME . '/bin:/usr/local/bin:/usr/bin:/bin:' . getenv('PATH')) . ' PYTHONIOENCODING=utf-8 ';
     $out = []; $rc = 0;
     exec('cd ' . escapeshellarg($repo) . ' && ' . $env . $line, $out, $rc);
     $txt = implode("\n", $out);
