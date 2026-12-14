@@ -1,5 +1,5 @@
 {
- "key": "Audi E-Tron 19-23 LED LH",
+ "key": "Audi Q4 e-tron 22-25 LED LH",
  "photos_dir": "data/cards/audi-q4-etron-lh-89a941033b",
  "set": {
   "kind": "Фара",
@@ -27,6 +27,6 @@
   "olx_compat": "",
   "avto_maker": "VAG",
   "avto_code": "",
-  "note": "«Общая» рядок 883 (лот 880114083256: 2022-2025 Q4 e-tron Non-Matrix, 89A941773A / 89A941033B). Наклейка: 89A 941 033 B, L, Valeo, Made in Spain, 08/07/2022, SAE. Позиція DATA «Audi E-Tron 19-23 LED LH» — назва невірна (це Q4 e-tron), key лишили як є. Ціна 750 $ — власник 14.12.2026."
+  "note": "«Общая» рядок 883 (лот 880114083256: 2022-2025 Q4 e-tron Non-Matrix, 89A941773A / 89A941033B). Наклейка: 89A 941 033 B, L, Valeo, Made in Spain, 08/07/2022, SAE. Позицію DATA перейменовано 14.12.2026 з «Audi E-Tron 19-23 LED LH». Ціна 750 $ — власник 14.12.2026."
  }
 }
