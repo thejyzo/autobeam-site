@@ -18,6 +18,9 @@ function bankSetup() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'bankSync').forEach(t => ScriptApp.deleteTrigger(t));
   // сервер вивантажує після 22:00; забираємо о ~22:45 за часом таблиці (Київ)
   ScriptApp.newTrigger('bankSync').timeBased().everyDays(1).atHour(22).nearMinute(45).create();
+  // підсумок агента (він працює ~23:10) → Telegram-бот «Каса» близько 23:45
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'bankNotify').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('bankNotify').timeBased().everyDays(1).atHour(23).nearMinute(45).create();
   bankSheet_();
   bankSync();
 }
@@ -38,6 +41,31 @@ function bankSheet_() {
     sh.setColumnWidth(1, 60); sh.setColumnWidth(9, 320); sh.setColumnWidth(11, 200); sh.setColumnWidth(15, 160); sh.setColumnWidth(16, 280);
   }
   return sh;
+}
+
+/** Підсумок нових рядків з «Статусом» (агент уже розібрав) → Telegram-бот «Каса». Кожен рядок надсилається один раз. */
+function bankNotify() {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('EBAY_FEED_KEY');
+  const sh = SpreadsheetApp.getActive().getSheetByName(BANK.SHEET);
+  if (!key || !sh || sh.getLastRow() < 2) return;
+  const sent = new Set(JSON.parse(props.getProperty('BANK_NOTIFIED') || '[]'));
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, BANK.HEAD.length).getDisplayValues();
+  const fresh = vals.filter(r => r[14] && !sent.has(r[0]));
+  const unhandled = vals.filter(r => !r[14]).length;
+  if (!fresh.length && !unhandled) return;
+  const cnt = s => fresh.filter(r => r[14].toLowerCase().indexOf(s) === 0).length;
+  const q = fresh.filter(r => r[14].toLowerCase().indexOf('вопрос') === 0);
+  let text = '🧾 Каса за день: внесено ' + cnt('в кассе') + ', уже было ' + cnt('уже') + ', пропущено ' + cnt('пропуск') + '.';
+  if (q.length) text += '\n\n❓ Питання (' + q.length + '):\n' + q.slice(0, 25).map(r =>
+    '• ' + r[1] + ' · ' + r[3] + ' · ' + r[4] + ' ' + r[5] + (r[10] ? ' · ' + r[10] : (r[8] ? ' · ' + r[8].slice(0, 40) : '')) + '\n  ' + r[15]).join('\n');
+  if (unhandled) text += '\n\n⚠️ Не розібрано агентом: ' + unhandled + ' (лист «Банк: выгрузка»).';
+  const resp = UrlFetchApp.fetch(BANK.FEED_URL + '?notify=1', { method: 'post', contentType: 'application/json',
+    headers: { 'X-AB-Key': key }, payload: JSON.stringify({ text: text }), muteHttpExceptions: true });
+  if (resp.getResponseCode() === 200) {
+    fresh.forEach(r => sent.add(r[0]));
+    props.setProperty('BANK_NOTIFIED', JSON.stringify(Array.from(sent).slice(-150)));
+  }
 }
 
 /** Забрати операції за N днів (за замовчуванням 7, з перекриттям — дублі відсіюються за ID). */
