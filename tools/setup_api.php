@@ -6,6 +6,7 @@
 //          php ~/autobeam_repo/tools/setup_api.php monitor — Telegram-бот монітора нових лотів eBay
 //          php ~/autobeam_repo/tools/setup_api.php mono    — monobank ФОП → webhook → Telegram-бот «Каса» (надходження)
 //          php ~/autobeam_repo/tools/setup_api.php novapay — NovaPay ФОП (Бізнес-кабінет API) → бот «Каса» (опитування, tools/novapay_poll.php)
+//          php ~/autobeam_repo/tools/setup_api.php bank    — рахунки monobank для щоденної вигрузки ВСІХ операцій (tools/bank_fetch.php → лист «Банк: выгрузка»)
 // Ключі зберігаються в ~/autobeam_secrets.php (права 600), поза сайтом.
 
 if (PHP_SAPI !== 'cli') exit("Тільки з консолі\n");
@@ -228,4 +229,44 @@ if ($what === 'novapay') {
   exit;
 }
 
-echo "Вкажіть: olx, ebay, sheets, monitor, mono або novapay\n";
+if ($what === 'bank') {
+  // monobank (особистий API, лише читання) → tools/bank_fetch.php: щоденна вигрузка ВСІХ операцій (і витрат) для «Кассы».
+  // Можна кілька токенів: запустіть команду для кожної людини (Анастасія — ФОП + чорна картка; Сергій — біла картка).
+  // Назви рахунків мають збігатися з колонкою «Счет» у «Кассе».
+  $mono = function ($path, $tok) {
+    $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 20, 'ignore_errors' => true, 'header' => "X-Token: $tok\r\n"]]);
+    $r = @file_get_contents("https://api.monobank.ua$path", false, $ctx);
+    preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m);
+    return [(int) ($m[1] ?? 0), json_decode((string) $r, true), (string) $r];
+  };
+  $hint = (empty($cfg['bank_mono']) && !empty($cfg['mono_token'])) ? '; Enter = токен, збережений для бота «Каса»' : '';
+  $tok = ask("Токен monobank людини, чиї рахунки додаємо (api.monobank.ua$hint)");
+  if ($tok === '' && $hint) $tok = $cfg['mono_token'];
+  if (strlen($tok) < 30) exit("Не схоже на токен monobank. Нічого не змінено.\n");
+  [$code, $info, $raw] = $mono('/personal/client-info', $tok);
+  if ($code !== 200 || empty($info['accounts'])) exit("monobank не прийняв токен (HTTP $code): " . substr($raw, 0, 200) . "\nЯкщо «Too many requests» — зачекайте хвилину. Нічого не змінено.\n");
+  echo "Власник: {$info['name']}\n";
+  echo "Для кожного рахунку введіть назву рахунку з «Кассы» (напр. «Monobank UAH · А», «ФОП Monobank · А», «Monobank UAH», «Monobank USD»)\n"
+     . "або Enter — не вивантажувати цей рахунок.\n";
+  $curs = [980 => 'UAH', 840 => 'USD', 978 => 'EUR'];
+  $accounts = []; $currency = [];
+  foreach ($info['accounts'] as $a) {
+    $c = $curs[$a['currencyCode']] ?? $a['currencyCode'];
+    $tail = !empty($a['iban']) ? '…' . substr($a['iban'], -7) : '';
+    $pan = !empty($a['maskedPan'][0]) ? $a['maskedPan'][0] : '';
+    $bal = number_format(($a['balance'] ?? 0) / 100, 2, ',', ' ');
+    $label = ask("  {$a['type']} $c $pan $tail (залишок $bal)", false);
+    if ($label !== '') { $accounts[$a['id']] = $label; $currency[$a['id']] = (int) $a['currencyCode']; }
+  }
+  if (!$accounts) exit("Жодного рахунку не вибрано. Нічого не змінено.\n");
+  $list = $cfg['bank_mono'] ?? [];
+  $list = array_values(array_filter($list, function ($t) use ($info) { return ($t['client'] ?? '') !== ($info['clientId'] ?? ''); }));
+  $list[] = ['client' => $info['clientId'] ?? '', 'name' => $info['name'] ?? '', 'token' => $tok, 'accounts' => $accounts, 'currency' => $currency];
+  $cfg['bank_mono'] = $list;
+  save($file, $cfg);
+  echo "Збережено: " . implode(', ', $accounts) . ".\nУсього людей: " . count($list) . ". Перша вигрузка (кілька хвилин — monobank дозволяє 1 запит на хвилину):\n"
+     . "  php ~/autobeam_repo/tools/bank_fetch.php --force --days=7\n";
+  exit;
+}
+
+echo "Вкажіть: olx, ebay, sheets, monitor, mono, novapay або bank\n";
