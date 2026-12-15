@@ -3,8 +3,8 @@
 // Результат: ~/autobeam_data/bank_ops.json → віддає src/admin/bank_feed.php → Apps Script Bank.gs пише в лист «Банк: выгрузка»
 // → щоденний агент Claude розносить операції в «Кассу».
 //
-// Запуск: з deploy.sh (кожні 10–15 хв) у фоні; реально працює раз на день після 22:00 (Київ).
-//   php ~/autobeam_repo/tools/bank_fetch.php            — звичайний запуск (раз на день після 22:00)
+// Запуск: з deploy.sh (кожні 10–15 хв) у фоні; реально працює кілька разів на день — о 9, 13, 17 і 21 год (Київ), раз на слот.
+//   php ~/autobeam_repo/tools/bank_fetch.php            — звичайний запуск (по слотах)
 //   php ~/autobeam_repo/tools/bank_fetch.php --force    — зараз, за останні 3 дні
 //   php ~/autobeam_repo/tools/bank_fetch.php --force --days=10
 // Налаштування рахунків monobank: php ~/autobeam_repo/tools/setup_api.php bank  (можна кілька токенів — Анастасія, Сергій)
@@ -24,9 +24,14 @@ $days = 3;
 foreach ($argv as $a) if (preg_match('/^--days=(\d+)$/', $a, $m)) $days = max(1, min(31, (int) $m[1]));
 
 $lastF = "$data/bank_last_run";
+$slots = [9, 13, 17, 21];
+$h = (int) date('G');
+$slot = null;
+foreach ($slots as $s) if ($h >= $s) $slot = $s;
+$slotKey = $slot === null ? null : date('Y-m-d') . ' ' . $slot;
 if (!$force) {
-  if ((int) date('G') < 22) exit(0);                                    // лише ввечері
-  if (trim((string) @file_get_contents($lastF)) === date('Y-m-d')) exit(0); // уже був сьогодні
+  if ($slotKey === null) exit(0);                                         // ще не настав перший слот дня
+  if (trim((string) @file_get_contents($lastF)) === $slotKey) exit(0);   // цей слот уже відпрацював
 }
 $lock = fopen("$data/bank_fetch.lock", 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) exit(0);
@@ -140,6 +145,6 @@ file_put_contents($tmp, json_encode($ops, JSON_UNESCAPED_UNICODE), LOCK_EX);
 chmod($tmp, 0600);
 rename($tmp, $opsF);
 file_put_contents("$data/bank_status.json", json_encode(['run' => date('c'), 'days' => $days, 'added' => $added, 'errors' => $errors], JSON_UNESCAPED_UNICODE));
-if (!$errors || $force) file_put_contents($lastF, date('Y-m-d')); // з помилками — повторимо при наступному запуску cron
+if ((!$errors || $force) && $slotKey !== null) file_put_contents($lastF, $slotKey); // з помилками — повторимо при наступному запуску cron
 $log("days=$days added=$added total=" . count($ops) . ($errors ? ' ERRORS: ' . implode(' | ', $errors) : ''));
 if ($force) echo "Нових операцій: $added, усього збережено: " . count($ops) . ($errors ? "\nПомилки:\n  " . implode("\n  ", $errors) : '') . "\n";

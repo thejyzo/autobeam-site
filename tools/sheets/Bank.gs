@@ -1,6 +1,6 @@
 /**
  * AutoBeam — Bank.gs: операції monobank / NovaPay → лист «Банк: выгрузка» (для щоденного агента Claude, який розносить їх у «Кассу»).
- * Дані бере з https://autobeam.com.ua/admin/bank_feed.php (сервер збирає їх щодня після 22:00: tools/bank_fetch.php).
+ * Дані бере з https://autobeam.com.ua/admin/bank_feed.php (сервер збирає їх о 9, 13, 17, 21 год: tools/bank_fetch.php).
  *
  * Встановлення: вставити файл у Apps Script таблиці Headlights → запустити bankSetup() один раз.
  * Ключ — той самий EBAY_FEED_KEY у Властивостях скрипта (sheets_key сервера).
@@ -16,11 +16,11 @@ const BANK = {
 
 function bankSetup() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'bankSync').forEach(t => ScriptApp.deleteTrigger(t));
-  // сервер вивантажує після 22:00; забираємо о ~22:45 за часом таблиці (Київ)
-  ScriptApp.newTrigger('bankSync').timeBased().everyDays(1).atHour(22).nearMinute(45).create();
-  // підсумок агента (він працює ~23:10) → Telegram-бот «Каса» близько 23:45
+  // сервер вивантажує о 9, 13, 17, 21 год; забираємо щогодини (дублі відсіюються за ID)
+  ScriptApp.newTrigger('bankSync').timeBased().everyHours(1).create();
+  // підсумок агента (він працює о 9:40, 13:40, 17:40, 21:40) → Telegram-бот «Каса»; надсилає лише нове
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'bankNotify').forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('bankNotify').timeBased().everyDays(1).atHour(23).nearMinute(45).create();
+  ScriptApp.newTrigger('bankNotify').timeBased().everyHours(1).create();
   bankSheet_();
   bankSync();
 }
@@ -53,10 +53,10 @@ function bankNotify() {
   const vals = sh.getRange(2, 1, sh.getLastRow() - 1, BANK.HEAD.length).getDisplayValues();
   const fresh = vals.filter(r => r[14] && !sent.has(r[0]));
   const unhandled = vals.filter(r => !r[14]).length;
-  if (!fresh.length && !unhandled) return;
+  if (!fresh.length) return; // нічого нового від агента
   const cnt = s => fresh.filter(r => r[14].toLowerCase().indexOf(s) === 0).length;
   const q = fresh.filter(r => r[14].toLowerCase().indexOf('вопрос') === 0);
-  let text = '🧾 Каса за день: внесено ' + cnt('в кассе') + ', уже было ' + cnt('уже') + ', пропущено ' + cnt('пропуск') + '.';
+  let text = '🧾 Каса: внесено ' + cnt('в кассе') + ', уже было ' + cnt('уже') + ', пропущено ' + cnt('пропуск') + '.';
   if (q.length) text += '\n\n❓ Питання (' + q.length + '):\n' + q.slice(0, 25).map(r =>
     '• ' + r[1] + ' · ' + r[3] + ' · ' + r[4] + ' ' + r[5] + (r[10] ? ' · ' + r[10] : (r[8] ? ' · ' + r[8].slice(0, 40) : '')) + '\n  ' + r[15]).join('\n');
   if (unhandled) text += '\n\n⚠️ Не розібрано агентом: ' + unhandled + ' (лист «Банк: выгрузка»).';

@@ -1,6 +1,6 @@
 <?php
 // AutoBeam: операції monobank / NovaPay для листа «Банк: выгрузка» у Google-таблиці (читає Apps Script Bank.gs).
-// Дані збирає tools/bank_fetch.php (щодня після 22:00). Тут лише віддаємо збережене.
+// Дані збирає tools/bank_fetch.php (о 9, 13, 17, 21 год). Тут лише віддаємо збережене.
 // Auth: заголовок X-AB-Key = sheets_key з ~/autobeam_secrets.php (той самий, що для eBay: php ~/autobeam_repo/tools/setup_api.php sheets).
 header('Content-Type: application/json; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow');
