@@ -22,6 +22,13 @@
  *   3) Напишіть новому боту /start, потім запустіть kbSetup() — він запам'ятає ваш чат (лише ваш чат може вносити оплати)
  *      і поставить перевірку нових повідомлень щохвилини.
  *   Додати ще людину: вона пише боту /start, ви запускаєте kbSetup() ще раз (додасть усі чати з /start).
+ *   (Вебхук знімає getUpdates — тоді для нової людини спершу: php ~/autobeam_repo/tools/setup_api.php kassabot off.)
+ *
+ * Миттєві відповіді (без затримки до хвилини), після злиття на сервер:
+ *   4) Розгорнути → Нове розгортання → Веб-застосунок: «Виконувати як: я», «Доступ: усі» → скопіювати URL (…/exec).
+ *   5) На сервері: php ~/autobeam_repo/tools/setup_api.php kassabot  — токен бота, URL з п.4; скрипт покаже ключ.
+ *   6) Властивості скрипта: KB_HOOK_KEY = цей ключ. Далі Telegram шле повідомлення через сервер одразу сюди (doPost).
+ *   Після кожної зміни коду: Розгорнути → Керування розгортаннями → редагувати → Нова версія (URL той самий).
  */
 const KB = {
   ACCOUNTS: [ // ключові слова в повідомленні → рахунок «Кассы»
@@ -94,35 +101,58 @@ function kbToInbox_(m, replyInfo) {
 }
 
 /** Щохвилини: нові повідомлення → оплати в «Кассу». */
+// Резервний шлях: перевірка раз на хвилину. Коли увімкнено вебхук (миттєво, див. doPost), getUpdates повертає 409 — тоді нічого не робить.
 function kbPoll() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   try {
     const props = PropertiesService.getScriptProperties();
     const tok = props.getProperty('KB_BOT_TOKEN');
-    const chats = new Set((props.getProperty('KB_CHATS') || '').split(',').filter(String));
     const offset = Number(props.getProperty('KB_OFFSET') || 0);
     const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + tok + '/getUpdates?timeout=0&offset=' + offset, { muteHttpExceptions: true });
     const up = JSON.parse(r.getContentText());
     if (!up.ok || !up.result.length) return;
     // зсуваємо offset ДО обробки — щоб повідомлення ніколи не внеслося двічі
     props.setProperty('KB_OFFSET', String(up.result[up.result.length - 1].update_id + 1));
-    up.result.forEach(u => {
-      const m = u.message;
-      if (!m) return;
-      const chat = String(m.chat.id);
-      if (!chats.has(chat)) { kbSend_(chat, 'Немає доступу.'); return; }
-      if (m.voice || m.audio || m.video_note) { kbSend_(chat, '🎤 Голосові не читаю — надішли текстом (диктування з клавіатури або скопійована розшифровка). Нічого не внесено.', m.message_id); return; }
-      if (!(m.text || m.caption)) return;
-      try {
-        // відповідь на питання бота → колонка «Ответ» у «Банк: выгрузка» (або в «входящие», якщо питання звідти)
-        if (m.reply_to_message && kbAnswer_(m)) { kbSend_(chat, '📥 Відповідь прийняв — агент внесе при найближчому запуску.', m.message_id); return; }
-        const res = kbHandle_(m.text || m.caption || '');
-        if (res === null) { kbToInbox_(m, m.reply_to_message ? 'на: ' + (m.reply_to_message.text || '').slice(0, 80) : ''); kbSend_(chat, '📥 Записав — агент розбере при найближчому запуску.', m.message_id); }
-        else kbSend_(chat, res, m.message_id);
-      } catch (e) { kbSend_(chat, '⚠️ Помилка: ' + e.message + '\nНічого не внесено з цього повідомлення.'); }
-    });
+    up.result.forEach(u => kbUpdate_(u));
   } finally { lock.releaseLock(); }
+}
+
+// Миттєвий шлях: Telegram → сервер autobeam.com.ua/api/kb_hook.php → сюди (веб-застосунок).
+// Сервер передає ключ ?k= (KB_HOOK_KEY у Властивостях скрипта, його показує setup_api.php kassabot).
+function doPost(e) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('KB_HOOK_KEY');
+  if (!key || !e || !e.parameter || e.parameter.k !== key) return ContentService.createTextOutput('no');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return ContentService.createTextOutput('busy');
+  try {
+    const u = JSON.parse(e.postData.contents);
+    kbUpdate_(u);
+  } finally { lock.releaseLock(); }
+  return ContentService.createTextOutput('ok');
+}
+
+// Одне оновлення Telegram. Повтор того самого update_id (повторна доставка) ігнорується.
+function kbUpdate_(u) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get('kbu' + u.update_id)) return;
+  cache.put('kbu' + u.update_id, '1', 21600);
+  const props = PropertiesService.getScriptProperties();
+  const chats = new Set((props.getProperty('KB_CHATS') || '').split(',').filter(String));
+  const m = u.message;
+  if (!m) return;
+  const chat = String(m.chat.id);
+  if (!chats.has(chat)) { kbSend_(chat, 'Немає доступу.'); return; }
+  if (m.voice || m.audio || m.video_note) { kbSend_(chat, '🎤 Голосові не читаю — надішли текстом (диктування з клавіатури або скопійована розшифровка). Нічого не внесено.', m.message_id); return; }
+  if (!(m.text || m.caption)) return;
+  try {
+    // відповідь на питання бота → колонка «Ответ» у «Банк: выгрузка» (або в «входящие», якщо питання звідти)
+    if (m.reply_to_message && kbAnswer_(m)) { kbSend_(chat, '📥 Відповідь прийняв — агент внесе при найближчому запуску.', m.message_id); return; }
+    const res = kbHandle_(m.text || m.caption || '');
+    if (res === null) { kbToInbox_(m, m.reply_to_message ? 'на: ' + (m.reply_to_message.text || '').slice(0, 80) : ''); kbSend_(chat, '📥 Записав — агент розбере при найближчому запуску.', m.message_id); }
+    else kbSend_(chat, res, m.message_id);
+  } catch (err) { kbSend_(chat, '⚠️ Помилка: ' + err.message + '\nНічого не внесено з цього повідомлення.'); }
 }
 
 function kbHandle_(text) {
