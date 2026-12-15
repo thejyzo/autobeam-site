@@ -3,6 +3,8 @@
 #  1) USD rate (hourly)  2) stock from the accounting sheet  3) pull code from GitHub
 #  4) rebuild the site from the admin DB when code/stock/products changed, then sync into the web root.
 set -e
+# cron на хостингу запускає з урізаним PATH — php лежить у /usr/local/php82/bin
+PATH="/usr/local/php82/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; export PATH
 REPO="$HOME/autobeam_repo"
 WWW="$HOME/autobeam.com.ua/www"
 DATA="$HOME/autobeam_data"
