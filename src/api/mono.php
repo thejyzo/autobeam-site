@@ -26,6 +26,9 @@ $accounts = $cfg['mono_accounts'] ?? [];
 if (!isset($accounts[$acc]) || empty($it['id'])) exit;
 $amount = (int) ($it['amount'] ?? 0);
 if ($amount <= 0 && empty($cfg['mono_outgoing'])) exit; // поки лише надходження
+// бот «Каса» — лише аванси: наложки/реєстри NovaPay і Нової пошти не надсилаємо
+$np = ($it['counterName'] ?? '') . ' ' . ($it['description'] ?? '') . ' ' . ($it['comment'] ?? '');
+if (empty($cfg['mono_kasa_np']) && preg_match('/nova\s*pay|новапей|нова\s*пошта|нова\s*пей|реєстр|наклад/iu', $np)) exit;
 
 // без дублів (monobank може повторити подію)
 $seenF = "$home/autobeam_data/mono_seen.json";

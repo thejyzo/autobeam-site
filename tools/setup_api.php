@@ -6,6 +6,8 @@
 //          php ~/autobeam_repo/tools/setup_api.php monitor — Telegram-бот монітора нових лотів eBay
 //          php ~/autobeam_repo/tools/setup_api.php mono    — monobank ФОП → webhook → Telegram-бот «Каса» (надходження)
 //          php ~/autobeam_repo/tools/setup_api.php novapay — NovaPay ФОП (Бізнес-кабінет API) → бот «Каса» (опитування, tools/novapay_poll.php)
+//          php ~/autobeam_repo/tools/setup_api.php kassabot — особистий бот каси: миттєві повідомлення (вебхук → api/kb_hook.php → таблиця); «kassabot off» — назад на щохвилинну перевірку
+//          php ~/autobeam_repo/tools/setup_api.php bank    — рахунки monobank для щоденної вигрузки ВСІХ операцій (tools/bank_fetch.php → лист «Банк: выгрузка»)
 // Ключі зберігаються в ~/autobeam_secrets.php (права 600), поза сайтом.
 
 if (PHP_SAPI !== 'cli') exit("Тільки з консолі\n");
@@ -228,4 +230,76 @@ if ($what === 'novapay') {
   exit;
 }
 
-echo "Вкажіть: olx, ebay, sheets, monitor, mono або novapay\n";
+if ($what === 'bank') {
+  // monobank (особистий API, лише читання) → tools/bank_fetch.php: щоденна вигрузка ВСІХ операцій (і витрат) для «Кассы».
+  // Можна кілька токенів: запустіть команду для кожної людини (Анастасія — ФОП + чорна картка; Сергій — біла картка).
+  // Назви рахунків мають збігатися з колонкою «Счет» у «Кассе».
+  $mono = function ($path, $tok) {
+    $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 20, 'ignore_errors' => true, 'header' => "X-Token: $tok\r\n"]]);
+    $r = @file_get_contents("https://api.monobank.ua$path", false, $ctx);
+    preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m);
+    return [(int) ($m[1] ?? 0), json_decode((string) $r, true), (string) $r];
+  };
+  $hint = (empty($cfg['bank_mono']) && !empty($cfg['mono_token'])) ? '; Enter = токен, збережений для бота «Каса»' : '';
+  $tok = ask("Токен monobank людини, чиї рахунки додаємо (api.monobank.ua$hint)");
+  if ($tok === '' && $hint) $tok = $cfg['mono_token'];
+  if (strlen($tok) < 30) exit("Не схоже на токен monobank. Нічого не змінено.\n");
+  [$code, $info, $raw] = $mono('/personal/client-info', $tok);
+  if ($code !== 200 || empty($info['accounts'])) exit("monobank не прийняв токен (HTTP $code): " . substr($raw, 0, 200) . "\nЯкщо «Too many requests» — зачекайте хвилину. Нічого не змінено.\n");
+  echo "Власник: {$info['name']}\n";
+  echo "Для кожного рахунку введіть назву рахунку з «Кассы» (напр. «Monobank UAH · А», «ФОП Monobank · А», «Monobank UAH», «Monobank USD»)\n"
+     . "або Enter — не вивантажувати цей рахунок.\n";
+  $curs = [980 => 'UAH', 840 => 'USD', 978 => 'EUR'];
+  $accounts = []; $currency = [];
+  foreach ($info['accounts'] as $a) {
+    $c = $curs[$a['currencyCode']] ?? $a['currencyCode'];
+    $tail = !empty($a['iban']) ? '…' . substr($a['iban'], -7) : '';
+    $pan = !empty($a['maskedPan'][0]) ? $a['maskedPan'][0] : '';
+    $bal = number_format(($a['balance'] ?? 0) / 100, 2, ',', ' ');
+    $label = ask("  {$a['type']} $c $pan $tail (залишок $bal)", false);
+    if ($label !== '') { $accounts[$a['id']] = $label; $currency[$a['id']] = (int) $a['currencyCode']; }
+  }
+  if (!$accounts) exit("Жодного рахунку не вибрано. Нічого не змінено.\n");
+  $list = $cfg['bank_mono'] ?? [];
+  $list = array_values(array_filter($list, function ($t) use ($info) { return ($t['client'] ?? '') !== ($info['clientId'] ?? ''); }));
+  $list[] = ['client' => $info['clientId'] ?? '', 'name' => $info['name'] ?? '', 'token' => $tok, 'accounts' => $accounts, 'currency' => $currency];
+  $cfg['bank_mono'] = $list;
+  save($file, $cfg);
+  echo "Збережено: " . implode(', ', $accounts) . ".\nУсього людей: " . count($list) . ". Перша вигрузка (кілька хвилин — monobank дозволяє 1 запит на хвилину):\n"
+     . "  php ~/autobeam_repo/tools/bank_fetch.php --force --days=7\n";
+  exit;
+}
+
+if ($what === 'kassabot') {
+  $tg = function ($tok, $method, $params = []) {
+    $r = @file_get_contents("https://api.telegram.org/bot$tok/$method", false, stream_context_create(['http' => [
+      'method' => 'POST', 'header' => 'Content-Type: application/x-www-form-urlencoded', 'timeout' => 20, 'ignore_errors' => true,
+      'content' => http_build_query($params)]]));
+    return json_decode((string) $r, true) ?: [];
+  };
+  if (($argv[2] ?? '') === 'off') {
+    if (empty($cfg['kb_bot_token'])) exit("Бот каси ще не налаштовано.\n");
+    $r = $tg($cfg['kb_bot_token'], 'deleteWebhook');
+    exit(!empty($r['ok']) ? "Вебхук знято — бот знову перевіряє повідомлення щохвилини (kbPoll).\n" : "Помилка Telegram: " . ($r['description'] ?? '?') . "\n");
+  }
+  $tok = ask('Токен особистого бота каси (той самий, що KB_BOT_TOKEN; Enter — залишити збережений)');
+  if ($tok === '') $tok = (string) ($cfg['kb_bot_token'] ?? '');
+  $me = $tok !== '' ? $tg($tok, 'getMe') : [];
+  if (empty($me['ok'])) exit("Telegram не прийняв токен. Нічого не змінено.\n");
+  $url = ask('URL веб-застосунку таблиці (…/exec; Enter — залишити збережений)', false);
+  if ($url === '') $url = (string) ($cfg['kb_gas_url'] ?? '');
+  if (!preg_match('~^https://script\.google\.com/macros/s/[\w-]+/exec$~', $url)) exit("Потрібна адреса виду https://script.google.com/macros/s/…/exec. Нічого не змінено.\n");
+  $cfg['kb_bot_token'] = $tok;
+  $cfg['kb_gas_url'] = $url;
+  if (empty($cfg['kb_hook_key']) || in_array('new', $argv, true)) $cfg['kb_hook_key'] = bin2hex(random_bytes(24));
+  save($file, $cfg);
+  $r = $tg($tok, 'setWebhook', ['url' => 'https://autobeam.com.ua/api/kb_hook.php', 'secret_token' => $cfg['kb_hook_key'],
+    'allowed_updates' => json_encode(['message']), 'max_connections' => 1]);
+  if (empty($r['ok'])) exit("Збережено, але вебхук не встановився: " . ($r['description'] ?? '?') . "\n");
+  echo "Готово: @{$me['result']['username']} → autobeam.com.ua → таблиця.\n"
+     . "Тепер у таблиці: Apps Script → Налаштування проєкту → Властивості скрипта → KB_HOOK_KEY =\n  {$cfg['kb_hook_key']}\n"
+     . "(до цього бот відповідатиме «Не дійшло до таблиці»). Повернутися до перевірки щохвилини: php ~/autobeam_repo/tools/setup_api.php kassabot off\n";
+  exit;
+}
+
+echo "Вкажіть: olx, ebay, sheets, monitor, mono, novapay, bank або kassabot\n";

@@ -12,6 +12,9 @@ $cfg = @include "$home/autobeam_secrets.php";
 if (!is_array($cfg) || empty($cfg['novapay_login']) || empty($cfg['novapay_accounts'])) { if (in_array('--debug', $argv, true)) echo "NovaPay не налаштовано: немає novapay_login / novapay_accounts у ~/autobeam_secrets.php → php ~/autobeam_repo/tools/setup_api.php novapay\n"; exit(0); } // не налаштовано
 $quiet = in_array('--init', $argv, true); // лише позначити наявне як бачене, без повідомлень
 $debug = in_array('--debug', $argv, true); // показати всі платежі за 3 дні і чому кожен (не) пішов у бот; нічого не надсилає й не позначає
+// Власник 15.12: у бот «Каса» — лише надходження на ФОП monobank (авансы). NovaPay ФОП тепер іде в касу через
+// tools/bank_fetch.php → лист «Банк: выгрузка» → агент → особистий бот каси (KassaBot.gs). Увімкнути знову: 'novapay_to_kasa' => true у secrets.
+if (empty($cfg['novapay_to_kasa']) && !$quiet && !$debug) exit(0);
 
 $lock = fopen("$home/autobeam_data/novapay.lock", 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) { if ($debug) echo "Зараз уже працює інший запуск — повторіть за хвилину\n"; exit(0); }
