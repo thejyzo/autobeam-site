@@ -62,6 +62,12 @@ function bankSync(days) {
   });
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, BANK.HEAD.length).setValues(rows);
   const st = data.status || {};
+  // поточні залишки з API (NovaPay ФОП — у операціях їх немає): колонки T:V
+  const bal = st.balances || {};
+  const bl = Object.keys(bal).map(k => [k, Number(bal[k].amount), bal[k].at]);
+  sh.getRange(1, 20, 1, 3).setValues([['Остаток (API)', 'Сумма', 'На момент']]).setFontWeight('bold').setBackground('#f9cb9c');
+  sh.getRange(2, 20, 5, 3).clearContent();
+  if (bl.length) { sh.getRange(2, 20, bl.length, 3).setValues(bl); sh.getRange(2, 21, bl.length, 1).setNumberFormat('#,##0.00'); }
   PropertiesService.getScriptProperties().setProperty('BANK_LAST', new Date().toISOString() + ' +' + rows.length +
     (st.errors && st.errors.length ? ' | сервер: ' + st.errors.join('; ') : ''));
   return rows.length;

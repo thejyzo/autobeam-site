@@ -43,6 +43,7 @@ $from = time() - $days * 86400;
 $to = time();
 $added = 0;
 $errors = [];
+$balances = []; // поточні залишки, яких немає в операціях (NovaPay ФОП)
 $put = function ($r) use (&$ops, &$added) {
   if (!isset($ops[$r['id']])) $added++;
   $ops[$r['id']] = $r; // оновлюємо (hold → проведено, статус NovaPay)
@@ -131,6 +132,10 @@ if (!empty($cfg['novapay_login']) && !empty($cfg['novapay_accounts'])) {
         ]);
       }
     }
+    foreach ($cfg['novapay_accounts'] as $accId => $acc) {
+      try { $balances[$acc['label']] = ['amount' => np_rest($jwt, $accId), 'at' => date('d.m.Y H:i')]; }
+      catch (Exception $x) { $errors[] = "NovaPay залишок {$acc['label']}: " . $x->getMessage(); }
+    }
     if ($npLock) { flock($npLock, LOCK_UN); fclose($npLock); }
   } catch (Exception $x) {
     $errors[] = 'NovaPay: ' . $x->getMessage();
@@ -144,7 +149,8 @@ $tmp = "$opsF.tmp";
 file_put_contents($tmp, json_encode($ops, JSON_UNESCAPED_UNICODE), LOCK_EX);
 chmod($tmp, 0600);
 rename($tmp, $opsF);
-file_put_contents("$data/bank_status.json", json_encode(['run' => date('c'), 'days' => $days, 'added' => $added, 'errors' => $errors], JSON_UNESCAPED_UNICODE));
+file_put_contents("$data/bank_status.json", json_encode(['run' => date('c'), 'days' => $days, 'added' => $added, 'errors' => $errors, 'balances' => $balances], JSON_UNESCAPED_UNICODE));
 if ((!$errors || $force) && $slotKey !== null) file_put_contents($lastF, $slotKey); // з помилками — повторимо при наступному запуску cron
 $log("days=$days added=$added total=" . count($ops) . ($errors ? ' ERRORS: ' . implode(' | ', $errors) : ''));
 if ($force) echo "Нових операцій: $added, усього збережено: " . count($ops) . ($errors ? "\nПомилки:\n  " . implode("\n  ", $errors) : '') . "\n";
+if ($force) foreach ($balances as $l => $b) echo "Залишок $l: " . number_format($b['amount'], 2, ',', ' ') . " ({$b['at']})\n";
