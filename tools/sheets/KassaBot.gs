@@ -109,9 +109,11 @@ function kbPoll() {
     props.setProperty('KB_OFFSET', String(up.result[up.result.length - 1].update_id + 1));
     up.result.forEach(u => {
       const m = u.message;
-      if (!m || !(m.text || m.caption)) return;
+      if (!m) return;
       const chat = String(m.chat.id);
       if (!chats.has(chat)) { kbSend_(chat, 'Немає доступу.'); return; }
+      if (m.voice || m.audio || m.video_note) { kbSend_(chat, '🎤 Голосові не читаю — надішли текстом (диктування з клавіатури або скопійована розшифровка). Нічого не внесено.', m.message_id); return; }
+      if (!(m.text || m.caption)) return;
       try {
         // відповідь на питання бота → колонка «Ответ» у «Банк: выгрузка» (або в «входящие», якщо питання звідти)
         if (m.reply_to_message && kbAnswer_(m)) { kbSend_(chat, '📥 Відповідь прийняв — агент внесе при найближчому запуску.', m.message_id); return; }
