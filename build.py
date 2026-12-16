@@ -3,7 +3,7 @@
 Reads data/olx_raw.json (exported from OLX shop) and writes the site into ./site
 Run:  python3 build.py
 """
-import collections, os, json, re, html, shutil, datetime
+import collections, os, json, re, html, shutil, datetime, sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -828,6 +828,44 @@ def main():
             f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="{CFG["site_url"]}/fary/{new}.html">'
             f'<meta http-equiv="refresh" content="0;url={new}.html"><script>location.replace("{new}.html"+location.search)</script>'
             f'<a href="{new}.html">Перейти</a>', encoding="utf-8")
+    # ── Жодних 404 на старі адреси (Google Ads відхиляє оголошення «Неробоча цільова сторінка»).
+    # Кожна адреса картки, що колись існувала, запам'ятовується; якщо картка зникла / змінила адресу —
+    # стара адреса веде на найближчу живу картку (той самий тип і сторона, та сама модель), інакше на сторінку моделі.
+    hist_file = (Path(os.environ["AB_DB"]).parent if os.environ.get("AB_DB") else ROOT / "data") / "slug_history.json"
+    try: hist = set(json.loads(hist_file.read_text(encoding="utf-8")))
+    except Exception: hist = set()
+    lf = ROOT / "data" / "legacy_slugs.json"
+    if lf.exists(): hist |= set(json.loads(lf.read_text(encoding="utf-8")).get("slugs", []))
+    live = [i["slug"] for i in items + orders]
+    hubs = sorted((d.name for d in (OUT / "fary").iterdir() if d.is_dir() and (d / "index.html").exists()), key=len, reverse=True)
+    def _closest(old):
+        t = old.split("-")
+        model = next((h for h in hubs if "-" + h + "-" in "-" + old + "-"), "")
+        best, score = "", 0.0
+        for s2 in live:
+            if model and "-" + model + "-" not in "-" + s2 + "-": continue
+            u = s2.split("-")
+            if u[0] != t[0]: continue                      # fara / likhtar / sklo / korpus / dkhv — тип той самий
+            side_old = {"liva", "prava"} & set(t); side_new = {"liva", "prava"} & set(u)
+            if side_old and side_new and not (side_old & side_new): continue
+            sc = len(set(t) & set(u)) / len(set(t) | set(u))
+            if sc > score: best, score = s2, sc
+        if best and score >= 0.5: return best + ".html"
+        return (model + "/") if model else "../"
+    made = 0
+    for old in sorted(hist):
+        if not old or "/" in old or (OUT / "fary" / f"{old}.html").exists(): continue
+        dest = _closest(old)
+        (OUT / "fary" / f"{old}.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>AutoBeam</title>'
+            f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}"+location.search)</script>'
+            f'<a href="{dest}">Перейти</a>', encoding="utf-8")
+        made += 1
+    try:
+        hist_file.write_text(json.dumps(sorted(hist | set(live)), ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+    print(f"old addresses kept alive: {made}", file=sys.stderr)
     if PAIR_REPORT:   # private: outside the web root on the server
         rp = Path(os.environ.get("AB_REPORTS", Path.home() / "autobeam_data")) if (Path.home() / "autobeam_data").exists() else ROOT
         (rp / "pairs_report.txt").write_text("\n".join(PAIR_REPORT) + "\n", encoding="utf-8")
