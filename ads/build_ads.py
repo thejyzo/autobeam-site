@@ -10,7 +10,7 @@ BUDGET = "300"
 
 CYR = {  # how people type the model in Cyrillic (UA / RU)
  "A4": ["ауді а4", "ауди а4"], "A3": ["ауді а3", "ауди а3"],
- "Escape / Kuga": ["ескейп", "эскейп", "куга"], "Edge": ["едж", "эдж"], "Mustang Mach-E": ["мах е", "мустанг мах"],
+ "Escape": ["ескейп", "эскейп"], "Edge": ["едж", "эдж"], "Mustang Mach-E": ["мах е", "мустанг мах"],
  "CR-V": ["срв", "црв"], "Civic": ["сівік", "цивик"], "Accord": ["акорд", "аккорд"], "Kona": ["кона"],
  "QX60": ["qx60 інфініті", "инфинити qx60"], "QX50 / QX55": ["инфинити qx50", "інфініті qx50"],
  "Grand Cherokee": ["гранд черокі", "гранд чероки"], "Cherokee": ["черокі", "чероки"], "Compass": ["компас"],
@@ -22,7 +22,7 @@ CYR = {  # how people type the model in Cyrillic (UA / RU)
  "RAV4": ["рав4", "рав 4"], "Camry": ["камрі", "камри"], "Corolla": ["королла", "корола"],
  "Atlas Cross Sport": ["атлас крос спорт", "атлас кросс спорт"], "Tiguan": ["тігуан", "тигуан"],
 }
-LAT_EXTRA = {"Escape / Kuga": ["escape", "kuga"], "CX-70 / CX-90": ["cx-90", "cx-70", "cx90"], "QX50 / QX55": ["qx50", "qx55"],
+LAT_EXTRA = {"Escape": ["escape"], "CX-70 / CX-90": ["cx-90", "cx-70", "cx90"], "QX50 / QX55": ["qx50", "qx55"],
              "Outback / Legacy": ["outback", "legacy"], "RAV4": ["rav4", "rav 4"], "CX-5": ["cx-5", "cx5"], "CX-50": ["cx-50", "cx50"],
              "CR-V": ["cr-v", "crv"], "Mustang Mach-E": ["mach-e", "mach e"], "C-Class": ["c-class", "c class", "w206"],
              "Atlas Cross Sport": ["atlas cross sport"]}
@@ -124,7 +124,7 @@ GENS = {
  "Camry": [(2017, 2024, ["70", "75", "xv70", "v70"]), (2025, 2026, ["80", "xv80"])],
  "RAV4": [(2019, 2025, ["50", "xa50", "5"]), (2026, 2026, ["60", "xa60", "6"])],
  "Highlander": [(2020, 2024, ["xu70", "4"])], "Corolla": [(2017, 2019, ["e170", "11"])],
- "Escape / Kuga": [(2020, 2026, ["mk4", "4", "3"])], "Edge": [(2015, 2024, ["2", "mk2"])],
+ "Escape": [(2020, 2026, ["mk4", "4", "3"])], "Edge": [(2015, 2024, ["2", "mk2"])],
  "CR-V": [(2017, 2022, ["5", "rw"]), (2023, 2025, ["6"])], "Civic": [(2022, 2025, ["11"])],
  "Accord": [(2018, 2022, ["10"]), (2023, 2025, ["11"])], "Kona": [(2023, 2025, ["2", "sx2"])],
  "Grand Cherokee": [(2017, 2021, ["wk2"]), (2021, 2025, ["wl"])], "Cherokee": [(2019, 2023, ["kl"])],
@@ -139,7 +139,7 @@ GENS = {
 OLD_GENS = {
  "Camry": ["40", "45", "50", "55", "xv40", "xv50", "xv55"], "RAV4": ["xa40", "xa30", "xa20", "кузов 40", "кузов 30", "40 кузов", "30 кузов"],
  "Highlander": ["xu50", "xu40"], "CR-V": ["rm", "re"], "Grand Cherokee": ["wk", "wj"], "Sorento": ["xm", "bl"],
- "Escape / Kuga": ["mk3", "mk2", "mk1"], "Accord": ["cr", "cu"], "Civic": ["fc", "fk"], "C-Class": ["w205", "w204"],
+ "Escape": ["mk3", "mk2", "mk1"], "Accord": ["cr", "cu"], "Civic": ["fc", "fk"], "C-Class": ["w205", "w204"],
  "CX-5": ["ke"], "Rogue": ["t32"], "Outback / Legacy": ["bs", "br"], "Forester": ["sk", "sj"], "A4": ["b8", "b7"],
 }
 

@@ -238,6 +238,8 @@
   var MODELS = window.MODELS || {};
   var params = new URLSearchParams(location.search);
   st.q = params.get('q') || ''; st.brand = params.get('brand') || ''; st.model = params.get('model') || '';
+  var OLD_MODEL = { 'ford-escape-kuga': 'ford-escape' };   // старі адреси моделей (реклама, закладки)
+  if (OLD_MODEL[st.model]) st.model = OLD_MODEL[st.model];
   if (st.model && MODELS[st.model]) st.brand = MODELS[st.model].brand;
 
   var norm = function (s) { return (s || '').toLowerCase().replace(/[\s\-–—_.,:;#\/()]/g, ''); };

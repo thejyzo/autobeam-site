@@ -1,0 +1,352 @@
+[
+ {
+  "old_key": "Ford Escape 20-22 Halogen LH",
+  "new_key": "Ford Escape 20-22 Halogen LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Halogen RH",
+  "new_key": "Ford Escape 20-22 Halogen RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Halogen + DRL LH",
+  "new_key": "Ford Escape 20-22 Halogen + DRL LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Halogen + DRL RH",
+  "new_key": "Ford Escape 20-22 Halogen + DRL RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Titanium Full LED LH",
+  "new_key": "Ford Escape 20-22 Titanium Full LED LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Titanium Full LED RH",
+  "new_key": "Ford Escape 20-22 Titanium Full LED RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 20-22 Titanium Full LED LH + RH",
+  "new_key": "Ford Escape 20-22 Titanium Full LED LH + RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ LED LH",
+  "new_key": "Ford Escape 23+ LED LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ LED RH",
+  "new_key": "Ford Escape 23+ LED RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ Full LED LH",
+  "new_key": "Ford Escape 23+ Full LED LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ Full LED RH",
+  "new_key": "Ford Escape 23+ Full LED RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ LED LH + RH",
+  "new_key": "Ford Escape 23+ LED LH + RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ ФОНАРЬ LH",
+  "new_key": "Ford Escape 23+ ФОНАРЬ LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23+ ФОНАРЬ RH",
+  "new_key": "Ford Escape 23+ ФОНАРЬ RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ }
+]

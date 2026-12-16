@@ -861,6 +861,19 @@ def main():
             f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}"+location.search)</script>'
             f'<a href="{dest}">Перейти</a>', encoding="utf-8")
         made += 1
+    # сторінки моделей (/fary/<model>/) так само: стара модель -> найближча жива
+    hubh = {h[4:] for h in hist if h.startswith("hub/")} | {"ford-escape-kuga"}
+    for old in sorted(hubh):
+        if not old or (OUT / "fary" / old / "index.html").exists(): continue
+        t = set(old.split("-"))
+        best = max(hubs, key=lambda h: len(t & set(h.split("-"))) / len(t | set(h.split("-")))) if hubs else ""
+        dest = f"../{best}/" if best and len(t & set(best.split("-"))) >= 2 else "../../"
+        (OUT / "fary" / old).mkdir(parents=True, exist_ok=True)
+        (OUT / "fary" / old / "index.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>AutoBeam</title>'
+            f'<meta http-equiv="refresh" content="0;url={dest}"><script>location.replace("{dest}"+location.search)</script>'
+            f'<a href="{dest}">Перейти</a>', encoding="utf-8")
+    hist |= {"hub/" + h for h in hubs}
     try:
         hist_file.write_text(json.dumps(sorted(hist | set(live)), ensure_ascii=False), encoding="utf-8")
     except Exception:
