@@ -1,0 +1,26 @@
+[
+ {
+  "old_key": "Ford Escape 23+ Full LED LH",
+  "new_key": "Ford Escape 23+ Full LED LH",
+  "set": {
+   "pn": "PJ6B-13E015-CC",
+   "pn_alt": [
+    "PJ6B-13E015-CD",
+    "PJ6B13E015CC",
+    "PJ6B13E015CD"
+   ]
+  }
+ },
+ {
+  "old_key": "Ford Escape 23+ Full LED RH",
+  "new_key": "Ford Escape 23+ Full LED RH",
+  "set": {
+   "pn": "PJ6B-13E014-CC",
+   "pn_alt": [
+    "PJ6B-13E014-CD",
+    "PJ6B13E014CC",
+    "PJ6B13E014CD"
+   ]
+  }
+ }
+]
