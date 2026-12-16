@@ -58,6 +58,24 @@
    "електромобіль Ford",
    "электромобиль Ford",
    "Ford EV"
+  ],
+  "Ford|Escape": [
+   "Escape",
+   "Ford Escape",
+   "Escape MK4",
+   "Escape 4",
+   "Ескейп",
+   "Эскейп",
+   "Ескейп 4",
+   "Kuga",
+   "Ford Kuga",
+   "Kuga MK3",
+   "Куга",
+   "Форд Куга",
+   "Escape рестайл",
+   "Kuga рестайлінг",
+   "Kuga рестайлинг",
+   "Escape facelift"
   ]
  },
  "full": {
@@ -70,9 +88,38 @@
    "Форд Мустанг Мах-Е",
    "Ford Mach E",
    "Форд Мустанг Мач Е"
+  ],
+  "Ford|Escape": [
+   "Ford Escape",
+   "Ford Kuga",
+   "Форд Ескейп",
+   "Форд Куга",
+   "Форд Эскейп",
+   "Ford Escape Kuga",
+   "Ford Escape MK4",
+   "Ford Kuga MK3"
   ]
  },
- "extra": {},
+ "extra": {
+  "Ford|Escape": [
+   "ліва фара Ford Escape",
+   "права фара Ford Escape",
+   "ліва фара Ford Kuga",
+   "права фара Ford Kuga",
+   "левая фара Ford Escape",
+   "правая фара Ford Escape",
+   "левая фара Форд Куга",
+   "правая фара Форд Куга",
+   "комплект фар Ford Escape",
+   "комплект фар Ford Kuga",
+   "пара фар Escape",
+   "фари ліва права Escape",
+   "Ford Escape left headlight",
+   "Ford Escape right headlight",
+   "driver side headlight Escape",
+   "passenger side headlight Escape"
+  ]
+ },
  "trims": {
   "Ford|Mustang Mach-E": [
    "Select",
@@ -84,6 +131,19 @@
    "Standard Range",
    "AWD",
    "RWD"
+  ],
+  "Ford|Escape": [
+   "Titanium",
+   "Platinum",
+   "ST-Line",
+   "ST-Line Elite",
+   "Active",
+   "Hybrid",
+   "Plug-In Hybrid",
+   "PHEV",
+   "AWD",
+   "FWD",
+   "Vignale"
   ]
  }
 }

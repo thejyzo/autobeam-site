@@ -866,6 +866,11 @@ def main():
     except Exception:
         pass
     print(f"old addresses kept alive: {made}", file=sys.stderr)
+    # обкладинки парних оголошень OLX (data/olx_pairs/<olx_id>/*.jpg) -> /olx/<olx_id>/ на сайті, звідки їх бере OLX
+    for d in (ROOT / "data" / "olx_pairs").glob("*"):
+        if d.is_dir():
+            (OUT / "olx" / d.name).mkdir(parents=True, exist_ok=True)
+            for f in d.glob("*.jpg"): shutil.copyfile(f, OUT / "olx" / d.name / f.name)
     if PAIR_REPORT:   # private: outside the web root on the server
         rp = Path(os.environ.get("AB_REPORTS", Path.home() / "autobeam_data")) if (Path.home() / "autobeam_data").exists() else ROOT
         (rp / "pairs_report.txt").write_text("\n".join(PAIR_REPORT) + "\n", encoding="utf-8")

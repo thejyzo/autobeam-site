@@ -33,7 +33,26 @@ $m = array_values(array_filter($cards, function ($p) use ($arg, $npn) {
 if (preg_match('/^AB-/i', $arg) === 0) $m = array_values(array_filter($m, function ($p) { return !empty($p['photos']) && empty($p['archived']); }));
 if (count($m) !== 1) exit(count($m) ? "Під «{$arg}» кілька карток: " . implode(', ', array_column($m, 'id')) . " — вкажіть AB-номер.\n" : "Картку «{$arg}» не знайдено.\n");
 $p = $m[0];
+$ORIG = $p;   // картка як є — в базу пишемо лише olx_id/статус, не підмінені для пари поля
 $id = $p['id'];
+// Парне оголошення (одне на дві картки, data/olx_pairs.json): назва, опис, обкладинка — з файлу; фото — обкладинка + по черзі обох карток
+$PAIR = null;
+$pf = dirname(__DIR__) . '/data/olx_pairs.json';
+if (is_file($pf) && !empty($p['olx_id'])) {
+  $pj = json_decode(file_get_contents($pf), true) ?: [];
+  if (isset($pj[$p['olx_id']])) {
+    $PAIR = $pj[$p['olx_id']];
+    $byid = []; foreach ($cards as $c0) $byid[$c0['id'] ?? ''] = $c0;
+    $mem = []; foreach ($PAIR['cards'] as $cid) { if (empty($byid[$cid]) || !empty($byid[$cid]['archived'])) exit("❌ Пара {$p['olx_id']}: картки $cid немає\n"); $mem[] = $byid[$cid]; }
+    $ph = [$PAIR['cover']]; $n = max(array_map(function ($c0) { return count($c0['photos'] ?? []); }, $mem));
+    for ($i = 0; $i < $n; $i++) foreach ($mem as $c0) if (isset($c0['photos'][$i])) $ph[] = $c0['photos'][$i];
+    $p['photos'] = array_slice($ph, 0, (int) ($PAIR['max_photos'] ?? 17));
+    $p['title'] = $PAIR['title']; $p['description'] = $PAIR['description'];
+    $alt = []; foreach ($mem as $c0) $alt = array_merge($alt, [$c0['pn'] ?? ''], $c0['pn_alt'] ?? []);
+    $p['pn'] = ''; $p['pn_alt'] = array_values(array_unique(array_filter($alt, function ($x) { return strpos($x, '-') !== false; })));
+    echo "ПАРА: " . implode(' + ', $PAIR['cards']) . " → одне оголошення {$p['olx_id']}\n";
+  }
+}
 echo "Картка $id: " . ($p['key'] ?? '') . ' · ' . ($p['pn'] ?? '') . ' · OLX ' . (($p['olx_id'] ?? '') ?: '—') . "\n";
 
 // ---- перевірки картки
@@ -198,6 +217,7 @@ if ($c < 200 || $c >= 300 || empty($res['data']['id'])) {
 
 $d = $res['data'];
 $status = $d['status'] ?? '?';
+if ($PAIR) $p = $ORIG + ['olx_id' => ''];
 $p['olx_id'] = (string) $d['id'];
 $p['olx_active'] = $status === 'active';
 $p['olx_category'] = $cat;
