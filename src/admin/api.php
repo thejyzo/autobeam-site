@@ -136,7 +136,7 @@ switch ($act) {
     $args = array_values((array) ($in['args'] ?? []));
     foreach ($args as $a) {
       $a = (string) $a;
-      if (!preg_match('~^(--yes|--exact|--limit|--full|--no-olx|\d{1,4}|AB-\d{4}(-[LR])?|[A-Z0-9-]{4,30}|data/[A-Za-z0-9_./-]+\.(json|csv))$~', $a) || strpos($a, '..') !== false)
+      if (!preg_match('~^(--yes|--exact|--limit|--full|--no-olx|--keep-photos|\d{1,4}|AB-\d{4}(-[LR])?|[A-Z0-9-]{4,30}|data/[A-Za-z0-9_./-]+\.(json|csv))$~', $a) || strpos($a, '..') !== false)
         json_out(['ok' => false, 'error' => 'недозволений аргумент: ' . $a], 400);
     }
     if (in_array($cmd, ['pull', 'deploy'], true)) $args = [];

@@ -110,6 +110,12 @@ if ($olx !== '') {
   [$c, $cur] = olx_http('GET', '/api/partner/adverts/' . rawurlencode($olx), $tok);
   if ($c === 404) { echo "⚠️ Оголошення $olx на OLX не знайдено — буде створено нове.\n"; $olx = ''; }
   elseif ($c !== 200) exit("❌ Не вдалося прочитати оголошення $olx (HTTP $c).\n");
+  // --keep-photos: оновити лише текст/поля, фото лишити ті, що зараз в оголошенні (напр. довантажені власником вручну)
+  if (in_array('--keep-photos', $argv, true) && !empty($cur['data']['images'])) {
+    $body['images'] = array_values(array_filter(array_map(function ($i) { $u = $i['url'] ?? ($i['link'] ?? ''); return $u ? ['url' => preg_replace('/;s=\d+x\d+.*$/', '', $u)] : null; }, $cur['data']['images'])));
+    $imgs = $body['images'];
+    echo "Фото лишаю як в оголошенні: " . count($imgs) . " шт.\n";
+  }
 }
 
 echo ($olx ? "ОНОВИТИ оголошення $olx" : 'СТВОРИТИ нове оголошення') . " для $id ({$p['key']})\n"
