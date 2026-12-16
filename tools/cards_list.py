@@ -5,7 +5,9 @@ Prints: id | key | pn (+alt) | side | photos | OLX | show/archived"""
 import json, os, re, sqlite3, sys
 from pathlib import Path
 DB = os.environ.get("AB_DB", str(Path.home() / "autobeam_data/products.sqlite"))
-rx = re.compile(sys.argv[1] if len(sys.argv) > 1 else ".", re.I)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+rx = re.compile(args[0] if args else ".", re.I)
+TEXT = "--text" in sys.argv   # + назва, модель, короткий опис і рядки опису з «Kuga/Куга» (для правок тексту)
 rows = [json.loads(d) for (d,) in sqlite3.connect(DB).execute("SELECT data FROM products ORDER BY id")]
 for p in rows:
     k = p.get("key") or ""
@@ -14,3 +16,7 @@ for p in rows:
     flags = ("" if p.get("show", True) else " HIDE") + (" ARCH" if p.get("archived") else "")
     print("{} | {} | {} | {} | ф{} | {}{}".format(p.get("id"), k, pns, p.get("side") or "-", len(p.get("photos") or []),
           "OLX" if p.get("olx_id") and p.get("olx_active") else "-", flags))
+    if TEXT and not p.get("archived"):
+        print("    model: {} | title: {} | short: {}".format(p.get("model"), p.get("title"), p.get("short")))
+        for ln in (p.get("description") or "").split("\n"):
+            if re.search(r"kuga|куга", ln, re.I): print("    desc: " + ln[:400])
