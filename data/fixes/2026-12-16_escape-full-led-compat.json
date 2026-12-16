@@ -1,0 +1,18 @@
+[
+ {
+  "old_key": "Ford Escape 23+ Full LED LH",
+  "new_key": "Ford Escape 23+ Full LED LH",
+  "set": {
+   "olx_compat": "orn:olxua:vehicleparts:model:abfe1064-fa12-42fd-b645-8587410863e8",
+   "olx_brand": "ford"
+  }
+ },
+ {
+  "old_key": "Ford Escape 23+ Full LED RH",
+  "new_key": "Ford Escape 23+ Full LED RH",
+  "set": {
+   "olx_compat": "orn:olxua:vehicleparts:model:abfe1064-fa12-42fd-b645-8587410863e8",
+   "olx_brand": "ford"
+  }
+ }
+]

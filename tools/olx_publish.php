@@ -44,10 +44,11 @@ if (is_file($pf) && !empty($p['olx_id'])) {
     $PAIR = $pj[$p['olx_id']];
     $byid = []; foreach ($cards as $c0) $byid[$c0['id'] ?? ''] = $c0;
     $mem = []; foreach ($PAIR['cards'] as $cid) { if (empty($byid[$cid]) || !empty($byid[$cid]['archived'])) exit("❌ Пара {$p['olx_id']}: картки $cid немає\n"); $mem[] = $byid[$cid]; }
-    $ph = [$PAIR['cover']]; $n = max(array_map(function ($c0) { return count($c0['photos'] ?? []); }, $mem));
+    $ph = !empty($PAIR['cover']) ? [$PAIR['cover']] : []; $n = max(array_map(function ($c0) { return count($c0['photos'] ?? []); }, $mem));
     for ($i = 0; $i < $n; $i++) foreach ($mem as $c0) if (isset($c0['photos'][$i])) $ph[] = $c0['photos'][$i];
     $p['photos'] = array_slice($ph, 0, (int) ($PAIR['max_photos'] ?? 17));
     $p['title'] = $PAIR['title']; $p['description'] = $PAIR['description'];
+    if (!empty($PAIR['olx_compat'])) $p['olx_compat'] = $PAIR['olx_compat'];
     $alt = []; foreach ($mem as $c0) $alt = array_merge($alt, [$c0['pn'] ?? ''], $c0['pn_alt'] ?? []);
     $p['pn'] = ''; $p['pn_alt'] = array_values(array_unique(array_filter($alt, function ($x) { return strpos($x, '-') !== false; })));
     echo "ПАРА: " . implode(' + ', $PAIR['cards']) . " → одне оголошення {$p['olx_id']}\n";
