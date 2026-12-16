@@ -348,5 +348,55 @@
     ""
    ]
   ]
+ },
+ {
+  "old_key": "Ford Escape 23-26 СКЛО LH",
+  "new_key": "Ford Escape 23-26 СКЛО LH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
+ },
+ {
+  "old_key": "Ford Escape 23-26 СКЛО RH",
+  "new_key": "Ford Escape 23-26 СКЛО RH",
+  "set": {
+   "model": "Escape"
+  },
+  "replace": [
+   [
+    "Ford Escape\\s*/\\s*Kuga",
+    "Ford Escape"
+   ],
+   [
+    "Escape\\s*/\\s*Kuga",
+    "Escape"
+   ],
+   [
+    ",\\s*[^,\\n]*(?:Kuga|Куга|КУГА)[^,\\n]*",
+    ""
+   ],
+   [
+    "(?:Kuga|Куга)[^,\\n]*,\\s*",
+    ""
+   ]
+  ]
  }
 ]
