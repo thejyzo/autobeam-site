@@ -1,0 +1,11 @@
+[
+ {
+  "old_key": "Toyota Camry 70 18-24 LED Black LH",
+  "new_key": "Toyota Camry 70 18-24 LED Chrome LH",
+  "replace": [
+   ["[Чч]орн(а|ою) маск(а|ою)", "хром маска"],
+   ["[Тт]емн(а|ою) маск(а|ою)", "хром маска"],
+   ["\\b[Bb]lack\\b", "Chrome"]
+  ]
+ }
+]
