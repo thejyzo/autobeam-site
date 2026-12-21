@@ -28,6 +28,8 @@ php "$REPO/server/stock.php" || true
 php "$REPO/tools/novapay_poll.php" >> "$DATA/novapay.log" 2>&1 || { rc=$?; echo "$(date '+%F %T') novapay_poll exit $rc (php $(php -r 'echo PHP_VERSION;' 2>&1))" >> "$DATA/novapay.log"; }   # NovaPay → бот «Каса» (якщо налаштовано); будь-який вивід/падіння — у журнал
 # monobank + NovaPay → ~/autobeam_data/bank_ops.json для листа «Банк: выгрузка» (о 9, 13, 17, 21 год; у фоні — monobank дозволяє 1 запит/хв)
 ( php "$REPO/tools/bank_fetch.php" >> "$DATA/bank.log" 2>&1 & ) || true
+# разова діагностика бота «Каса» (спрацьовує раз на CHECK_ID у файлі) → звіт у Telegram
+( php "$REPO/tools/mono_check.php" >> "$DATA/mono_check.log" 2>&1 & ) || true
 [ -f "$DATA/publish" ] && NEED="$NEED publish"
 # rebuild when today's rate changes (prices in HTML and feeds must match what the browser shows)
 RATE_NOW=$(cat "$WWW/rate.json" 2>/dev/null | sed -n 's/.*"rate":\([0-9.]*\).*/\1/p')
