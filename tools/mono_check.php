@@ -26,6 +26,13 @@ $L[] = 'Налаштування: токен ' . (empty($cfg['mono_token']) ? '�
   . ', бот ' . ((empty($cfg['tg_kasa_token']) || empty($cfg['tg_kasa_chat'])) ? '❌ немає' : '✅') . ', рахунків ФОП: ' . count($accs);
 foreach ($accs as $id => $name) $L[] = '  · ' . $e($name) . ' ' . $mask($id);
 
+// 1b. який саме бот стоїть у налаштуваннях (має бути @autobeam_kasa_bot)
+if (!empty($cfg['tg_kasa_token'])) {
+  $me = json_decode((string) @file_get_contents("https://api.telegram.org/bot{$cfg['tg_kasa_token']}/getMe", false, stream_context_create(['http' => ['timeout' => 10, 'ignore_errors' => true]])), true);
+  $u = $me['result']['username'] ?? '';
+  $L[] = 'Бот у налаштуваннях: ' . ($u === '' ? '❌ Telegram не прийняв токен' : '@' . $e($u) . (strcasecmp($u, 'autobeam_kasa_bot') === 0 ? ' ✅' : ' ⚠️ це НЕ @autobeam_kasa_bot'));
+}
+
 // 2. monobank: чи стоїть webhook і чи збігаються рахунки
 if (!empty($cfg['mono_token'])) {
   $info = null; $code = 0;
