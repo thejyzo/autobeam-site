@@ -391,6 +391,27 @@ def describe(it):
         bc = ALIASES["brands"].get(it["brand"], [""])[0]
         alt = [f'{kw[0]} {m}', f'{kw[2] if len(kw) > 2 else kw[0]} {full}'] + [f'{kw[0]} {a}' for a in aka[1:]] + \
               ([f'{kw[0]} {bc} {aka[1]}'] if bc and len(aka) > 1 else []) + ([f'{kw[-3]} {full}'] if len(kw) > 3 else [])
+    if m and kind in ("Скло фари", "Корпус фари", "Маска фари"):
+        # деталь для ремонту фари: люди шукають укр / рос / англ — усі три мови в одному рядку (власник 22.12)
+        cyr = lambda x: re.search(r"[а-яіїєё]", x or "")
+        ua_kw = [w for w in kw if cyr(w) and not re.search(r"[ыэё]", w)]
+        ru_kw = [w for w in kw if cyr(w) and re.search(r"[ыэё]", w)] or ua_kw
+        en_kw = [w for w in kw if not cyr(w)] or [kind]
+        bc = next((x for x in ALIASES["brands"].get(it["brand"], []) if cyr(x)), "")
+        mal = [x for x in ALIASES["models"].get(it["brand"] + "|" + m, []) if cyr(x)]
+        ua_m = next((x for x in mal if not re.search(r"[ыэё]", x)), "")
+        ru_m = next((x for x in mal if re.search(r"[ыэё]", x)), ua_m)
+        cyr_full = lambda mm: " ".join((w.upper() if re.search(r"\d", w) else w.capitalize()) for w in (bc + " " + mm).split()) if bc and mm else ""
+        g = {"Корпус фари": 0, "Скло фари": 1, "Маска фари": 2}[kind]
+        sides = {"Ліва": (("лівий", "ліве", "ліва"), ("левый", "левое", "левая"), "left"),
+                 "Права": (("правий", "праве", "права"), ("правый", "правое", "правая"), "right")}.get(it["side"])
+        yrs = it["years"].replace("–", "-") if it["years"] else ""
+        alt = [f"{ua_kw[0]} {full}", f"{ua_kw[0]} {cyr_full(ua_m)}", f"{ru_kw[0]} {full}", f"{ru_kw[0]} {cyr_full(ru_m)}",
+               f"{ua_kw[0]} {m} {yrs}", f"{ru_kw[0]} {m} {yrs}"]
+        if sides:
+            alt += [f"{sides[0][g]} {ua_kw[0]} {full}", f"{sides[1][g]} {ru_kw[0]} {full}", f"{full} {sides[2]} {en_kw[0]}"]
+        alt += [f"{full} {en_kw[0]}", f"{m} {en_kw[1] if len(en_kw) > 1 else en_kw[0]}", f"{full} {yrs} {en_kw[0]}"]
+        alt = [re.sub(r"\s+", " ", x).strip() for x in alt if x.split()[-1] and not x.endswith(" ")]
     p4 = ("Також шукають як: " + ", ".join(dict.fromkeys(alt)) + ".") if alt else ""
     return [x for x in (p1, p2, p3, p4) if x]
 
