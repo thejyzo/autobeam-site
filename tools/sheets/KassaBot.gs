@@ -36,6 +36,7 @@ const KB = {
     [/моно|mono/i, 'Monobank UAH'],
     [/приват\s*а/i, 'Privat24 UAH · А'],
     [/приват|privat/i, 'Privat24 UAH'],
+    [/отп\s*а(?![а-яіїєґ])|otp\s*a(?![a-z])|8191/i, 'OTP UAH · А'],
     [/отп|otp/i, 'OTP UAH'],
     [/абанк|àbank|abank/i, 'àbank UAH'],
     [/пумб|pumb/i, 'PUMB UAH'],
