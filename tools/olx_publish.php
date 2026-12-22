@@ -38,20 +38,27 @@ $id = $p['id'];
 // Парне оголошення (одне на дві картки, data/olx_pairs.json): назва, опис, обкладинка — з файлу; фото — обкладинка + по черзі обох карток
 $PAIR = null;
 $pf = dirname(__DIR__) . '/data/olx_pairs.json';
-if (is_file($pf) && !empty($p['olx_id'])) {
+$PAIRKEY = null;
+if (is_file($pf)) {
   $pj = json_decode(file_get_contents($pf), true) ?: [];
-  if (isset($pj[$p['olx_id']])) {
-    $PAIR = $pj[$p['olx_id']];
+  // пара шукається за olx_id картки; нове парне оголошення (ще без olx_id) — за AB-номером у "cards"
+  if (!empty($p['olx_id']) && isset($pj[$p['olx_id']])) $PAIRKEY = $p['olx_id'];
+  else foreach ($pj as $k0 => $v0) if (in_array($id, $v0['cards'] ?? [], true)) { $PAIRKEY = $k0; break; }
+  if ($PAIRKEY !== null) {
+    $PAIR = $pj[$PAIRKEY];
     $byid = []; foreach ($cards as $c0) $byid[$c0['id'] ?? ''] = $c0;
     $mem = []; foreach ($PAIR['cards'] as $cid) { if (empty($byid[$cid]) || !empty($byid[$cid]['archived'])) exit("❌ Пара {$p['olx_id']}: картки $cid немає\n"); $mem[] = $byid[$cid]; }
     $ph = !empty($PAIR['cover']) ? [$PAIR['cover']] : []; $n = max(array_map(function ($c0) { return count($c0['photos'] ?? []); }, $mem));
-    for ($i = 0; $i < $n; $i++) foreach ($mem as $c0) if (isset($c0['photos'][$i])) $ph[] = $c0['photos'][$i];
+    if (!empty($PAIR['photos'])) $ph = $PAIR['photos'];   // явний список фото пари (спільні фото + потрібні фото карток)
+    else for ($i = 0; $i < $n; $i++) foreach ($mem as $c0) if (isset($c0['photos'][$i])) $ph[] = $c0['photos'][$i];
     $p['photos'] = array_slice($ph, 0, (int) ($PAIR['max_photos'] ?? 17));
     $p['title'] = $PAIR['title']; $p['description'] = $PAIR['description'];
     if (!empty($PAIR['olx_compat'])) $p['olx_compat'] = $PAIR['olx_compat'];
     $alt = []; foreach ($mem as $c0) $alt = array_merge($alt, [$c0['pn'] ?? ''], $c0['pn_alt'] ?? []);
     $p['pn'] = ''; $p['pn_alt'] = array_values(array_unique(array_filter($alt, function ($x) { return strpos($x, '-') !== false; })));
-    echo "ПАРА: " . implode(' + ', $PAIR['cards']) . " → одне оголошення {$p['olx_id']}\n";
+    if (!empty($PAIR['pn_alt'])) $p['pn_alt'] = $PAIR['pn_alt'];
+    if (!empty($PAIR['price'])) $p['price'] = $PAIR['price'];
+    echo "ПАРА: " . implode(' + ', $PAIR['cards']) . " → одне оголошення " . (($p['olx_id'] ?? '') ?: 'НОВЕ') . "\n";
   }
 }
 echo "Картка $id: " . ($p['key'] ?? '') . ' · ' . ($p['pn'] ?? '') . ' · OLX ' . (($p['olx_id'] ?? '') ?: '—') . "\n";
@@ -76,7 +83,7 @@ $compat = array_values(array_filter(array_map('trim', preg_split('/[|,;\s]+/', (
 $brand = $p['olx_brand'] ?: strtolower(str_replace([' ', '-'], '_', $p['brand'] ?? ''));
 
 $attrs = [['code' => 'state', 'value' => ($p['state'] ?? '') === 'Нове' ? 'new' : 'used'],
-          ['code' => 'parts_type', 'value' => ($p['original'] ?? '') === 'Аналог' ? 'analog' : 'original']];
+          ['code' => 'parts_type', 'value' => in_array($p['original'] ?? '', ['Аналог', 'Нова деталь'], true) ? 'analog' : 'original']];
 if ($brand !== '') $attrs[] = ['code' => 'car_brand', 'values' => [$brand]];
 // part_number через API валить OLX (HTTP 500, перевірено 20.11.2026) — надсилаємо лише part_num («Код запчастини»)
 if ($pns !== '') $attrs[] = ['code' => 'part_num', 'value' => $pns];
@@ -233,6 +240,16 @@ $old = $pdo->prepare('SELECT data FROM products WHERE id=?'); $old->execute([$id
 $pdo->prepare('INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)')->execute([$id, $old->fetchColumn(), time(), 'olx_publish']);
 $pdo->prepare('INSERT OR REPLACE INTO products (id,data,updated) VALUES (?,?,?)')->execute([$id, json_encode($p, JSON_UNESCAPED_UNICODE), time()]);
 @touch("$home/autobeam_data/dirty");
+if ($PAIR) foreach ($PAIR['cards'] as $cid) {   // парне оголошення: olx_id — в обидві картки
+  if ($cid === $id) continue;
+  $q = $pdo->prepare('SELECT data FROM products WHERE id=?'); $q->execute([$cid]); $raw0 = $q->fetchColumn();
+  $c1 = json_decode((string) $raw0, true); if (!$c1) continue;
+  if (($c1['olx_id'] ?? '') === (string) $d['id'] && ($c1['olx_active'] ?? null) === ($status === 'active')) continue;
+  $c1['olx_id'] = (string) $d['id']; $c1['olx_active'] = $status === 'active'; $c1['olx_category'] = $cat; $c1['updated'] = date('c');
+  $pdo->prepare('INSERT INTO history (id,data,ts,ip) VALUES (?,?,?,?)')->execute([$cid, $raw0, time(), 'olx_publish']);
+  $pdo->prepare('INSERT OR REPLACE INTO products (id,data,updated) VALUES (?,?,?)')->execute([$cid, json_encode($c1, JSON_UNESCAPED_UNICODE), time()]);
+  echo "OLX ID записано і в картку $cid.\n";
+}
 
 $st = ['active' => 'активне ✅', 'new' => 'на модерації ⏳', 'unpaid' => 'ОЧІКУЄ ОПЛАТИ 💳 (оплатіть у кабінеті OLX)', 'need_pay' => 'ОЧІКУЄ ОПЛАТИ 💳 (оплатіть у кабінеті OLX)',
        'limited' => 'ліміт вичерпано 💳 (оплатіть у кабінеті OLX)', 'blocked' => 'заблоковане ❌', 'disabled' => 'неактивне', 'removed_by_user' => 'видалене'][$status] ?? $status;
