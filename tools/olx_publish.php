@@ -82,8 +82,9 @@ $pns = trim(implode(' ', array_unique(array_filter(array_merge([$p['pn'] ?? ''],
 $compat = array_values(array_filter(array_map('trim', preg_split('/[|,;\s]+/', (string) ($p['olx_compat'] ?? '')))));
 $brand = $p['olx_brand'] ?: strtolower(str_replace([' ', '-'], '_', $p['brand'] ?? ''));
 
-$attrs = [['code' => 'state', 'value' => ($p['state'] ?? '') === 'Нове' ? 'new' : 'used'],
-          ['code' => 'parts_type', 'value' => in_array($p['original'] ?? '', ['Аналог', 'Нова деталь'], true) ? 'analog' : 'original']];
+$attrs = [['code' => 'state', 'value' => ($p['state'] ?? '') === 'Нове' ? 'new' : 'used']];
+// «Нова деталь» (скло, корпус, маска): поле «оригінал / аналог» не заповнюємо — ці слова не згадуємо (власник 22.12)
+if (($p['original'] ?? '') !== 'Нова деталь') $attrs[] = ['code' => 'parts_type', 'value' => ($p['original'] ?? '') === 'Аналог' ? 'analog' : 'original'];
 if ($brand !== '') $attrs[] = ['code' => 'car_brand', 'values' => [$brand]];
 // part_number через API валить OLX (HTTP 500, перевірено 20.11.2026) — надсилаємо лише part_num («Код запчастини»)
 if ($pns !== '') $attrs[] = ['code' => 'part_num', 'value' => $pns];
