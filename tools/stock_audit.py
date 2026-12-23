@@ -129,6 +129,40 @@ for cid, p in sorted(db.items()):
     if (side == "Ліва" and r and not l) or (side == "Права" and l and not r):
         L["side_ad"].append("  {} | {} | картка: {} | OLX {}: {}".format(cid, p.get("key"), side, a["id"], a.get("title")))
 
+# 6) картка ↔ оголошення: модель, роки, тип світла, номер, пара (23.12: Jetta склеїлась з чужим оголошенням)
+def _years(t):
+    m = re.search(r"(20\d\d)\s*[-–—/]\s*(20\d\d|\d\d)\b", t or "") or re.search(r"\b(20\d\d)\s*\+", t or "") or re.search(r"\b(20\d\d)\b", t or "")
+    return int(m.group(1)) if m else None
+def _pns(t):
+    return {re.sub(r"[^0-9A-Z]", "", x.upper()) for x in re.findall(r"\b[0-9A-Z]{2,6}(?:[- ]?[0-9A-Z]{2,7}){1,3}\b", (t or "").upper())
+            if re.search(r"\d", x) and re.search(r"[A-Z]", x) and len(re.sub(r"[^0-9A-Z]", "", x)) >= 8}
+pair_cards = collections.defaultdict(list)
+for cid, p in db.items():
+    if not p.get("archived") and p.get("olx_id"): pair_cards[str(p["olx_id"])].append(cid)
+for cid, p in sorted(db.items()):
+    if p.get("archived") or not p.get("olx_id"): continue
+    a = ads.get(str(p["olx_id"]))
+    if not a: continue
+    t = a.get("title") or ""; tl = t.lower(); issues = []
+    mdl = (p.get("model") or "").split("/")[0].strip().lower()
+    if mdl and mdl not in tl and mdl.replace("-", " ") not in tl and mdl.replace("-", "") not in tl.replace("-", ""):
+        issues.append("модель «{}» не в назві".format(p.get("model")))
+    cy, ay = _years(p.get("years") or p.get("key")), _years(t)
+    if cy and ay and abs(cy - ay) >= 2:
+        issues.append("роки картки {} / в оголошенні {}".format(p.get("years"), ay))
+    trim = (p.get("trim") or p.get("key") or "").lower()
+    if "full led" in tl and "full" not in trim and "full" not in (p.get("key") or "").lower(): issues.append("в оголошенні Full LED, у картці ні")
+    if re.search(r"галоген|halogen", tl) and not re.search(r"halogen|галоген", (p.get("key") or "").lower()): issues.append("в оголошенні галоген, у картці ні")
+    if re.search(r"ксенон|xenon", tl) and not re.search(r"xenon|ксенон", (p.get("key") or "").lower()): issues.append("в оголошенні ксенон, у картці ні")
+    cp = {re.sub(r"[^0-9A-Z]", "", str(x).upper()) for x in [p.get("pn")] + list(p.get("pn_alt") or []) if x}
+    ap = _pns(t) | _pns(a.get("pn"))
+    if cp and ap and not (cp & ap): issues.append("номер картки {} / в оголошенні {}".format(p.get("pn"), ", ".join(sorted(ap))))
+    l, r = _sides(t)
+    if (l and r or re.search(r"\bфари\b|\bфары\b|пара", tl)) and len(pair_cards[str(p["olx_id"])]) < 2 and "Фара" == p.get("kind"):
+        issues.append("оголошення парне, а картка до нього одна")
+    if issues:
+        L["card_vs_ad"].append("  {} | {} | OLX {} «{}» | {}".format(cid, p.get("key"), a["id"], t, "; ".join(issues)))
+
 SECTIONS = [
     ("table_no_card", "Є в таблиці (склад / ремонт / дорога), але НЕМАЄ картки на сайті"),
     ("in_not_olx", "На сайті «в наявності», але на OLX оголошення неактивне або немає"),
@@ -140,6 +174,7 @@ SECTIONS = [
     ("no_photos", "Показується без фото"),
     ("price_mismatch", "Ціна картки ≠ ціна прив'язаного оголошення OLX"),
     ("side_ad", "Сторона картки ≠ сторона в назві прив'язаного оголошення OLX"),
+    ("card_vs_ad", "Картка не збігається з прив'язаним оголошенням OLX (модель / роки / тип / номер / пара)"),
     ("olx_missing", "Картка прив'язана до оголошення, якого немає в акаунті OLX (ціну не звірити)"),
 ]
 c = collections.Counter(i["st"] for i in items)
