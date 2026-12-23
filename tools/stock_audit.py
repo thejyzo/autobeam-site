@@ -105,6 +105,28 @@ for i, a in sorted(ads.items(), key=lambda x: x[1]["title"]):
     if a["status"] == "active" and i not in linked:
         L["olx_unlinked"].append("  {} | {} | {} {}".format(i, a["title"], a.get("price") or "", a.get("currency") or ""))
 
+# 5) ціна / сторона картки ≠ прив'язане оголошення OLX (23.12: після звірки 06.12 карткам лишились ціни зі старих оголошень)
+def _num(x):
+    try: return float(str(x).replace(" ", "").replace(",", "."))
+    except Exception: return None
+def _sides(t):
+    t = (t or "").lower()
+    l = bool(re.search(r"лів|лев|\blh\b|left|водія|водителя", t)); r = bool(re.search(r"прав|\brh\b|right|пасажир", t))
+    return l, r
+for cid, p in sorted(db.items()):
+    if p.get("archived") or not p.get("olx_id"): continue
+    a = ads.get(str(p["olx_id"]))
+    if not a: continue
+    cp, ap = _num(p.get("price")), _num(a.get("price"))
+    cc, ac = (p.get("currency") or "USD").upper(), (a.get("currency") or "").upper()
+    if ap is not None and (cp is None or abs(cp - ap) > 0.5 or (ac and cc != ac)):
+        L["price_mismatch"].append("  {} | {} | картка: {} {} | OLX {} ({}): {} {} | {}".format(
+            cid, p.get("key"), p.get("price") or "—", cc, a["id"], a.get("status"), a.get("price"), ac, a.get("title")))
+    l, r = _sides(a.get("title"))
+    side = p.get("side") or ""
+    if (side == "Ліва" and r and not l) or (side == "Права" and l and not r):
+        L["side_ad"].append("  {} | {} | картка: {} | OLX {}: {}".format(cid, p.get("key"), side, a["id"], a.get("title")))
+
 SECTIONS = [
     ("table_no_card", "Є в таблиці (склад / ремонт / дорога), але НЕМАЄ картки на сайті"),
     ("in_not_olx", "На сайті «в наявності», але на OLX оголошення неактивне або немає"),
@@ -114,6 +136,8 @@ SECTIONS = [
     ("dup_key", "Кілька карток на сайті на одну позицію DATA"),
     ("no_key", "Картка показується, але без позиції DATA (статус вручну)"),
     ("no_photos", "Показується без фото"),
+    ("price_mismatch", "Ціна картки ≠ ціна прив'язаного оголошення OLX"),
+    ("side_ad", "Сторона картки ≠ сторона в назві прив'язаного оголошення OLX"),
 ]
 c = collections.Counter(i["st"] for i in items)
 head = "Звірка наявності: сайт {} в наявності / {} незабаром / {} приховано; позицій у таблиці {}; оголошень OLX {} (активних {})".format(
