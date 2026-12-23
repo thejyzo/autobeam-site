@@ -134,8 +134,12 @@ def _years(t):
     m = re.search(r"(20\d\d)\s*[-–—/]\s*(20\d\d|\d\d)\b", t or "") or re.search(r"\b(20\d\d)\s*\+", t or "") or re.search(r"\b(20\d\d)\b", t or "")
     return int(m.group(1)) if m else None
 def _pns(t):
-    return {re.sub(r"[^0-9A-Z]", "", x.upper()) for x in re.findall(r"\b[0-9A-Z]{2,6}(?:[- ]?[0-9A-Z]{2,7}){1,3}\b", (t or "").upper())
-            if re.search(r"\d", x) and re.search(r"[A-Z]", x) and len(re.sub(r"[^0-9A-Z]", "", x)) >= 8}
+    out = set()
+    for x in re.findall(r"[0-9A-Z]+(?:-[0-9A-Z]+)*", (t or "").upper()):
+        n = x.replace("-", "")
+        if len(n) >= 8 and re.search(r"\d", n) and re.search(r"[A-Z]", n) and not re.match(r"^(19|20)\d\d", n):
+            out.add(n)
+    return out
 pair_cards = collections.defaultdict(list)
 for cid, p in db.items():
     if not p.get("archived") and p.get("olx_id"): pair_cards[str(p["olx_id"])].append(cid)
@@ -155,8 +159,10 @@ for cid, p in sorted(db.items()):
     if re.search(r"галоген|halogen", tl) and not re.search(r"halogen|галоген", (p.get("key") or "").lower()): issues.append("в оголошенні галоген, у картці ні")
     if re.search(r"ксенон|xenon", tl) and not re.search(r"xenon|ксенон", (p.get("key") or "").lower()): issues.append("в оголошенні ксенон, у картці ні")
     cp = {re.sub(r"[^0-9A-Z]", "", str(x).upper()) for x in [p.get("pn")] + list(p.get("pn_alt") or []) if x}
-    ap = _pns(t) | _pns(a.get("pn"))
-    if cp and ap and not (cp & ap): issues.append("номер картки {} / в оголошенні {}".format(p.get("pn"), ", ".join(sorted(ap))))
+    blob = re.sub(r"[^0-9A-Z]", "", (t + " " + (a.get("desc") or "") + " " + (a.get("pn") or "")).upper())
+    ap = _pns(t) | _pns(a.get("pn")) | _pns(a.get("desc"))
+    if cp and ap and not any(x and x in blob for x in cp):
+        issues.append("номер картки {} / в оголошенні {}".format(p.get("pn"), ", ".join(sorted(ap)[:4])))
     l, r = _sides(t)
     if (l and r or re.search(r"\bфари\b|\bфары\b|пара", tl)) and len(pair_cards[str(p["olx_id"])]) < 2 and "Фара" == p.get("kind"):
         issues.append("оголошення парне, а картка до нього одна")
