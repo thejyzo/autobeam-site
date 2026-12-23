@@ -116,7 +116,9 @@ def _sides(t):
 for cid, p in sorted(db.items()):
     if p.get("archived") or not p.get("olx_id"): continue
     a = ads.get(str(p["olx_id"]))
-    if not a: continue
+    if not a:
+        if p.get("show", True): L["olx_missing"].append("  {} | {} | OLX {} — немає в акаунті (видалене?)".format(cid, p.get("key"), p["olx_id"]))
+        continue
     cp, ap = _num(p.get("price")), _num(a.get("price"))
     cc, ac = (p.get("currency") or "USD").upper(), (a.get("currency") or "").upper()
     if ap is not None and (cp is None or abs(cp - ap) > 0.5 or (ac and cc != ac)):
@@ -138,6 +140,7 @@ SECTIONS = [
     ("no_photos", "Показується без фото"),
     ("price_mismatch", "Ціна картки ≠ ціна прив'язаного оголошення OLX"),
     ("side_ad", "Сторона картки ≠ сторона в назві прив'язаного оголошення OLX"),
+    ("olx_missing", "Картка прив'язана до оголошення, якого немає в акаунті OLX (ціну не звірити)"),
 ]
 c = collections.Counter(i["st"] for i in items)
 head = "Звірка наявності: сайт {} в наявності / {} незабаром / {} приховано; позицій у таблиці {}; оголошень OLX {} (активних {})".format(
