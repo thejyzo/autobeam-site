@@ -1,0 +1,26 @@
+[
+ {
+  "old_key": "Jeep Compass 17-21 Xenon LH",
+  "new_key": "Jeep Compass 17-21 Xenon LH",
+  "set": {
+   "price": 9300,
+   "currency": "UAH"
+  }
+ },
+ {
+  "old_key": "Jeep Cherokee 26+ LED LH",
+  "new_key": "Jeep Cherokee 26+ LED LH",
+  "set": {
+   "price": 1000,
+   "currency": "USD"
+  }
+ },
+ {
+  "old_key": "Kia Niro 23-25 Halogen RH",
+  "new_key": "Kia Niro 23-25 Halogen RH",
+  "set": {
+   "price": 535,
+   "currency": "USD"
+  }
+ }
+]
