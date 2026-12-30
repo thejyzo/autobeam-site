@@ -859,16 +859,32 @@ def main():
     if lf.exists(): hist |= set(json.loads(lf.read_text(encoding="utf-8")).get("slugs", []))
     live = [i["slug"] for i in items + orders]
     hubs = sorted((d.name for d in (OUT / "fary").iterdir() if d.is_dir() and (d / "index.html").exists()), key=len, reverse=True)
+    def _norm(sl):
+        # однаково для старих і живих адрес: без «під замовлення», без -ab-0000, halohen=halogen, dkhv=drl, escape-kuga=escape
+        sl = sl[len("pid-zamovlennia-"):] if sl.startswith("pid-zamovlennia-") else sl
+        sl = re.sub(r"-ab-\d{4}(-[lr])?$", "", sl).replace("escape-kuga", "escape")
+        for en, ua in OLD_LATIN.items(): sl = sl.replace(ua, en)
+        return sl.replace("dkhv", "drl")
+    def _years(a):
+        y = [int(x) for x in re.findall(r"(?<!\d)20[12]\d(?!\d)", a)]
+        return (y[0], y[1] if len(y) > 1 else 2099) if y else None
+    def _overlap(a, b2):
+        ya, yb = _years(a), _years(b2)
+        if not ya or not yb: return True
+        return max(ya[0], yb[0]) < min(ya[1], yb[1]) or ya == yb
     def _closest(old):
+        old = _norm(old)
         t = old.split("-")
         model = next((h for h in hubs if "-" + h + "-" in "-" + old + "-"), "")
         best, score = "", 0.0
         for s2 in live:
-            if model and "-" + model + "-" not in "-" + s2 + "-": continue
-            u = s2.split("-")
+            n2 = _norm(s2)
+            if model and "-" + model + "-" not in "-" + n2 + "-": continue
+            u = n2.split("-")
             if u[0] != t[0]: continue                      # fara / likhtar / sklo / korpus / dkhv — тип той самий
             side_old = {"liva", "prava"} & set(t); side_new = {"liva", "prava"} & set(u)
             if side_old and side_new and not (side_old & side_new): continue
+            if not _overlap(old, n2): continue             # інше покоління — краще сторінка моделі
             sc = len(set(t) & set(u)) / len(set(t) | set(u))
             if sc > score: best, score = s2, sc
         if best and score >= 0.5: return best + ".html"
