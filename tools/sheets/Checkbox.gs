@@ -177,53 +177,53 @@ function cbForShipment_(o) {
   const tail = phone ? ' · копія на ' + phone : ' · телефон отримувача не знайдено';
 
   if (pre > 0) {
-    const relation = 'AB-' + o.ttn;
+    const base = 'AB-' + o.ttn;
     const label = props.getProperty('CB_IBAN_LABEL') || 'Інтернет банкінг';
-    let rec, rel, again = false;
-    try {
-      rec = post('/prepayment-receipts', {
-        goods: [good],
-        payments: [{ type: 'CASHLESS', value: pre, label: label }],
-        custom_relation_id: relation,
-      }, 'top');
-    } catch (e) {
-      // чек аванса з цим AB-<ТТН> уже є (минулий запуск створив аванс, а прив'язка наложки впала) —
-      // другий аванс НЕ створюємо, беремо наявний ланцюжок і лише прив'язуємо наложку до ЕН
-      if (!/relation_id_not_unique/.test(String(e.message || e))) throw e;
-      const info = cbFindPrepayment_(token, relation);
-      if (!info) throw new Error('Checkbox: аванс ' + relation + ' уже є, але знайти його не вдалося — перевірте в my.checkbox.ua');
-      if (/CANCELLED/.test(String(info.pre_payment_status || ''))) throw new Error('Checkbox: аванс ' + relation + ' скасовано — новий чек потребує іншого номера');
-      if (Number(info.paid_sum) && Number(info.paid_sum) !== pre) throw new Error('Checkbox: у наявному авансі ' + relation + ' сума ' + info.paid_sum / 100 + ' грн, а в таблиці ' + o.prepay + ' — перевірте вручну');
-      rel = info.relation_id || relation;
-      const chain = info.receipts_chain || info.receipt_chain || [];
-      rec = (Array.isArray(chain) && chain[0]) || { id: '' };
-      again = true;
-    }
-    if (!rel) rel = rec.pre_payment_relation_id || rec.prepayment_relation_id || rec.relation_id ||
-                    (rec.prepayment_relation && rec.prepayment_relation.id) || relation;
-    if (rec.id) {
-      const done = cbWaitReceipt_(token, rec.id);
-      if (done.pre_payment_relation_id) rel = done.pre_payment_relation_id;
-    }
-    // Checkbox інколи ще не бачить щойно фіскалізований аванс («не знайдено чек передплати») — кілька повторів
-    let ettn, err;
-    for (let i = 0; i < 4; i++) {
+    const body = rel => ({ goods: [good], payments: [{ type: 'CASHLESS', value: pre, label: label }], custom_relation_id: rel });
+    let rec = null, relation = base, cands = [], note = '';
+    // Номер ланцюжка AB-<ТТН>; якщо він уже зайнятий (минулий запуск впав) — дивимось, що там:
+    //   • аванс фіскалізовано (DONE) → другий НЕ створюємо, лише прив'язуємо наложку;
+    //   • фіскального чека немає (помилка / не дійшов до ДПС) → новий аванс під AB-<ТТН>-2, -3 …
+    for (let n = 1; n <= 5 && !rec; n++) {
+      relation = n === 1 ? base : base + '-' + n;
       try {
-        ettn = post('/ettn/prepayment', {
-          receipt_body: { payments: [{ value: cod, ettn: o.ttn }], relationId: rel },
-          receiptRelationId: rel,
-          provider: 'novapost',
-        }, 'body');
-        err = null; break;
+        rec = post('/prepayment-receipts', body(relation), 'top');
+        rec = cbWaitReceipt_(token, rec.id) || rec;
+        cands = [rec.pre_payment_relation_id, relation];
       } catch (e) {
-        err = e;
-        if (/relation_id_not_unique|already|вже|уже/i.test(String(e.message || e)) || /\b(401|403|422)\b/.test(String(e.message || e))) break;
-        Utilities.sleep(5000 * (i + 1));
+        if (!/relation_id_not_unique/.test(String(e.message || e))) throw e;
+        const old = cbPrepaymentState_(token, relation);
+        note += (note ? '; ' : '') + relation + ': ' + old.text;
+        if (old.done) {
+          if (old.paid && old.paid !== pre) throw new Error('Checkbox: у наявному авансі ' + relation + ' сума ' + old.paid / 100 + ' грн, а в таблиці ' + o.prepay + ' — перевірте вручну');
+          rec = old.receipt; cands = [old.receipt.pre_payment_relation_id, old.relationId, relation];
+          note = 'наявний ';
+        }
       }
     }
-    if (err) throw new Error('аванс ' + o.prepay + ' грн є в Checkbox (' + relation + '), але наложку на ЕН не прив\'язано: ' +
-                             String(err.message || err).slice(0, 200) + '. Запустіть «Створити чек» ще раз — другий аванс не створиться.');
-    return '✓ аванс ' + o.prepay + ' грн (' + (again ? 'наявний чек ' : 'чек ') + cbShort_(rec) + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
+    if (!rec) throw new Error('Checkbox: не вдалося створити аванс (' + note + ')');
+    cands = cands.filter((x, i, a) => x && a.indexOf(x) === i);
+    // Прив'язка наложки до ЕН; Checkbox інколи ще не бачить щойно фіскалізований аванс — кілька повторів
+    let ettn = null, err = null;
+    for (let i = 0; i < 3 && !ettn; i++) {
+      if (i) Utilities.sleep(5000 * i);
+      for (const r of cands) {
+        try {
+          ettn = post('/ettn/prepayment', {
+            receipt_body: { payments: [{ value: cod, ettn: o.ttn }], relationId: r },
+            receiptRelationId: r,
+            provider: 'novapost',
+          }, 'body');
+          err = null; break;
+        } catch (e) { err = e; if (!/\b404\b|not_found/.test(String(e.message || e))) break; }
+      }
+      if (err && !/\b404\b|not_found/.test(String(err.message || err))) break;
+    }
+    if (err) throw new Error('аванс ' + o.prepay + ' грн пробито (чек ' + cbShort_(rec) + ', ' + relation + '), але наложку на ЕН не прив\'язано: ' +
+                             String(err.message || err).slice(0, 160) + '. Пробував relationId: ' + cands.join(', ') +
+                             '. Повторний запуск другого аванса НЕ створить.');
+    return '✓ аванс ' + o.prepay + ' грн (' + (note === 'наявний ' ? 'наявний чек ' : 'чек ') + cbShort_(rec) +
+           (relation !== base ? ', ' + relation : '') + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
   }
 
   const ettn = post('/ettn', {
@@ -301,7 +301,7 @@ function cbEnsureShift_(token) {
 // Чекає фіскалізації чека аванса (до ~60 с). Повертає чек; якщо так і не DONE — помилка,
 // щоб не прив'язувати наложку до ще не готового аванса.
 function cbWaitReceipt_(token, id) {
-  if (!id) return {};
+  if (!id) return null;
   let r = {};
   for (let i = 0; i < 20; i++) {
     r = cbCall_(token, 'get', '/receipts/' + id);
@@ -312,14 +312,29 @@ function cbWaitReceipt_(token, id) {
   throw new Error('Checkbox: чек аванса ще не фіскалізовано (статус ' + (r.status || '?') + ') — запустіть «Створити чек» ще раз за хвилину');
 }
 
-// Наявний ланцюжок передплати за custom_relation_id (AB-<ТТН>)
-function cbFindPrepayment_(token, relation) {
-  try { const r = cbCall_(token, 'get', '/prepayment-receipts/' + encodeURIComponent(relation)); if (r && (r.relation_id || r.id)) return r; } catch (e) {}
-  try {
-    const s = cbCall_(token, 'get', '/prepayment-receipts/search?search=' + encodeURIComponent(relation) + '&limit=10');
-    const list = (s && (s.results || s.items || s.data)) || [];
-    return list.find(x => String(x.relation_id || '').indexOf(relation) >= 0) || list[0] || null;
-  } catch (e) { return null; }
+// Стан ланцюжка передплати за custom_relation_id (AB-<ТТН>): чи є в ньому фіскальний (DONE) чек аванса
+function cbPrepaymentState_(token, relation) {
+  let info = null;
+  try { info = cbCall_(token, 'get', '/prepayment-receipts/' + encodeURIComponent(relation)); } catch (e) {}
+  if (!info || !(info.relation_id || info.id)) {
+    try {
+      const s = cbCall_(token, 'get', '/prepayment-receipts/search?search=' + encodeURIComponent(relation) + '&limit=10');
+      const list = (s && (s.results || s.items || s.data)) || [];
+      info = list.find(x => String(x.relation_id || '') === relation) || null;   // лише точний збіг
+    } catch (e) {}
+  }
+  if (!info) return { done: false, text: 'ланцюжок не знайдено (фіскального аванса немає)' };
+  if (/CANCELLED/.test(String(info.pre_payment_status || ''))) return { done: false, text: 'скасовано' };
+  const chain = [].concat(info.receipts_chain || [], info.receipt_chain || []);
+  for (const x of chain) {
+    const id = typeof x === 'string' ? x : (x && (x.id || x.receipt_id || (x.receipt && x.receipt.id)));
+    if (!id) continue;
+    let r = {};
+    try { r = cbCall_(token, 'get', '/receipts/' + id); } catch (e) { continue; }
+    if (r.status === 'DONE' && !r.is_return && r.type !== 'RETURN')
+      return { done: true, receipt: r, relationId: info.relation_id, paid: Number(info.paid_sum) || 0, text: 'аванс DONE' };
+  }
+  return { done: false, text: 'фіскального чека аванса немає (статус ' + (info.pre_payment_status || '?') + ')' };
 }
 
 function cbCall_(token, method, path, body) {
