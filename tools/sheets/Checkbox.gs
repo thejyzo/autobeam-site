@@ -179,20 +179,51 @@ function cbForShipment_(o) {
   if (pre > 0) {
     const relation = 'AB-' + o.ttn;
     const label = props.getProperty('CB_IBAN_LABEL') || 'Інтернет банкінг';
-    const rec = post('/prepayment-receipts', {
-      goods: [good],
-      payments: [{ type: 'CASHLESS', value: pre, label: label }],
-      custom_relation_id: relation,
-    }, 'top');
-    const rel = rec.pre_payment_relation_id || rec.prepayment_relation_id || rec.relation_id ||
-                (rec.prepayment_relation && rec.prepayment_relation.id) || relation;
-    cbWaitReceipt_(token, rec.id);
-    const ettn = post('/ettn/prepayment', {
-      receipt_body: { payments: [{ value: cod, ettn: o.ttn }], relationId: rel },
-      receiptRelationId: rel,
-      provider: 'novapost',
-    }, 'body');
-    return '✓ аванс ' + o.prepay + ' грн (чек ' + cbShort_(rec) + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
+    let rec, rel, again = false;
+    try {
+      rec = post('/prepayment-receipts', {
+        goods: [good],
+        payments: [{ type: 'CASHLESS', value: pre, label: label }],
+        custom_relation_id: relation,
+      }, 'top');
+    } catch (e) {
+      // чек аванса з цим AB-<ТТН> уже є (минулий запуск створив аванс, а прив'язка наложки впала) —
+      // другий аванс НЕ створюємо, беремо наявний ланцюжок і лише прив'язуємо наложку до ЕН
+      if (!/relation_id_not_unique/.test(String(e.message || e))) throw e;
+      const info = cbFindPrepayment_(token, relation);
+      if (!info) throw new Error('Checkbox: аванс ' + relation + ' уже є, але знайти його не вдалося — перевірте в my.checkbox.ua');
+      if (/CANCELLED/.test(String(info.pre_payment_status || ''))) throw new Error('Checkbox: аванс ' + relation + ' скасовано — новий чек потребує іншого номера');
+      if (Number(info.paid_sum) && Number(info.paid_sum) !== pre) throw new Error('Checkbox: у наявному авансі ' + relation + ' сума ' + info.paid_sum / 100 + ' грн, а в таблиці ' + o.prepay + ' — перевірте вручну');
+      rel = info.relation_id || relation;
+      const chain = info.receipts_chain || info.receipt_chain || [];
+      rec = (Array.isArray(chain) && chain[0]) || { id: '' };
+      again = true;
+    }
+    if (!rel) rel = rec.pre_payment_relation_id || rec.prepayment_relation_id || rec.relation_id ||
+                    (rec.prepayment_relation && rec.prepayment_relation.id) || relation;
+    if (rec.id) {
+      const done = cbWaitReceipt_(token, rec.id);
+      if (done.pre_payment_relation_id) rel = done.pre_payment_relation_id;
+    }
+    // Checkbox інколи ще не бачить щойно фіскалізований аванс («не знайдено чек передплати») — кілька повторів
+    let ettn, err;
+    for (let i = 0; i < 4; i++) {
+      try {
+        ettn = post('/ettn/prepayment', {
+          receipt_body: { payments: [{ value: cod, ettn: o.ttn }], relationId: rel },
+          receiptRelationId: rel,
+          provider: 'novapost',
+        }, 'body');
+        err = null; break;
+      } catch (e) {
+        err = e;
+        if (/relation_id_not_unique|already|вже|уже/i.test(String(e.message || e)) || /\b(401|403|422)\b/.test(String(e.message || e))) break;
+        Utilities.sleep(5000 * (i + 1));
+      }
+    }
+    if (err) throw new Error('аванс ' + o.prepay + ' грн є в Checkbox (' + relation + '), але наложку на ЕН не прив\'язано: ' +
+                             String(err.message || err).slice(0, 200) + '. Запустіть «Створити чек» ще раз — другий аванс не створиться.');
+    return '✓ аванс ' + o.prepay + ' грн (' + (again ? 'наявний чек ' : 'чек ') + cbShort_(rec) + ') + наложка ' + o.cod + ' на ЕН' + (ettn.id ? ' (' + String(ettn.id).slice(0, 8) + ')' : '') + tail;
   }
 
   const ettn = post('/ettn', {
@@ -267,14 +298,28 @@ function cbEnsureShift_(token) {
   throw new Error('Checkbox: зміна не відкрилась за 30 с');
 }
 
+// Чекає фіскалізації чека аванса (до ~60 с). Повертає чек; якщо так і не DONE — помилка,
+// щоб не прив'язувати наложку до ще не готового аванса.
 function cbWaitReceipt_(token, id) {
-  if (!id) return;
-  for (let i = 0; i < 10; i++) {
-    const r = cbCall_(token, 'get', '/receipts/' + id);
-    if (r.status === 'DONE') return;
+  if (!id) return {};
+  let r = {};
+  for (let i = 0; i < 20; i++) {
+    r = cbCall_(token, 'get', '/receipts/' + id);
+    if (r.status === 'DONE') return r;
     if (r.status === 'ERROR') throw new Error('Checkbox: чек аванса з помилкою — ' + JSON.stringify(r.transaction || r).slice(0, 200));
-    Utilities.sleep(1500);
+    Utilities.sleep(3000);
   }
+  throw new Error('Checkbox: чек аванса ще не фіскалізовано (статус ' + (r.status || '?') + ') — запустіть «Створити чек» ще раз за хвилину');
+}
+
+// Наявний ланцюжок передплати за custom_relation_id (AB-<ТТН>)
+function cbFindPrepayment_(token, relation) {
+  try { const r = cbCall_(token, 'get', '/prepayment-receipts/' + encodeURIComponent(relation)); if (r && (r.relation_id || r.id)) return r; } catch (e) {}
+  try {
+    const s = cbCall_(token, 'get', '/prepayment-receipts/search?search=' + encodeURIComponent(relation) + '&limit=10');
+    const list = (s && (s.results || s.items || s.data)) || [];
+    return list.find(x => String(x.relation_id || '').indexOf(relation) >= 0) || list[0] || null;
+  } catch (e) { return null; }
 }
 
 function cbCall_(token, method, path, body) {
