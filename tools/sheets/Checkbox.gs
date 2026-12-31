@@ -184,7 +184,7 @@ function cbForShipment_(o) {
     // Номер ланцюжка AB-<ТТН>; якщо він уже зайнятий (минулий запуск впав) — дивимось, що там:
     //   • аванс фіскалізовано (DONE) → другий НЕ створюємо, лише прив'язуємо наложку;
     //   • фіскального чека немає (помилка / не дійшов до ДПС) → новий аванс під AB-<ТТН>-2, -3 …
-    for (let n = 1; n <= 5 && !rec; n++) {
+    for (let n = 1; n <= 1 && !rec; n++) {
       relation = n === 1 ? base : base + '-' + n;
       try {
         rec = post('/prepayment-receipts', body(relation), 'top');
@@ -199,6 +199,8 @@ function cbForShipment_(o) {
         if (!/relation_id_not_unique/.test(String(e.message || e))) throw e;
         const old = cbPrepaymentState_(token, relation);
         note += (note ? '; ' : '') + relation + ': ' + old.text;
+        if (!old.done) throw new Error('Checkbox: номер ' + relation + ' уже зайнятий, а передоплати за ним немає (' + old.text +
+          '). Новий аванс автоматично НЕ створюю, щоб не пробити зайвий чек. Перевірте «Архів чеків» і «Передоплати» в Checkbox і оформіть вручну.');
         if (old.done) {
           if (old.paid && old.paid !== pre) throw new Error('Checkbox: у наявному авансі ' + relation + ' сума ' + old.paid / 100 + ' грн, а в таблиці ' + o.prepay + ' — перевірте вручну');
           rec = old.receipt; cands = [old.receipt.pre_payment_relation_id, old.infoId, old.relationId, relation];
