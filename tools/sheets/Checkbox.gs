@@ -188,15 +188,20 @@ function cbForShipment_(o) {
       relation = n === 1 ? base : base + '-' + n;
       try {
         rec = post('/prepayment-receipts', body(relation), 'top');
+        // ідентифікатор зв'язку беремо з відповіді POST (як до 30.12) — GET /receipts його може не мати
+        const posted = rec;
         rec = cbWaitReceipt_(token, rec.id) || rec;
-        cands = [rec.pre_payment_relation_id, relation];
+        cands = [posted.pre_payment_relation_id, posted.prepayment_relation_id, posted.relation_id,
+                 posted.prepayment_relation && posted.prepayment_relation.id, rec.pre_payment_relation_id];
+        if (!cands.some(Boolean)) { const st = cbPrepaymentState_(token, relation); cands.push(st.infoId, st.relationId); }
+        cands.push(relation);
       } catch (e) {
         if (!/relation_id_not_unique/.test(String(e.message || e))) throw e;
         const old = cbPrepaymentState_(token, relation);
         note += (note ? '; ' : '') + relation + ': ' + old.text;
         if (old.done) {
           if (old.paid && old.paid !== pre) throw new Error('Checkbox: у наявному авансі ' + relation + ' сума ' + old.paid / 100 + ' грн, а в таблиці ' + o.prepay + ' — перевірте вручну');
-          rec = old.receipt; cands = [old.receipt.pre_payment_relation_id, old.relationId, relation];
+          rec = old.receipt; cands = [old.receipt.pre_payment_relation_id, old.infoId, old.relationId, relation];
           note = 'наявний ';
         }
       }
@@ -332,9 +337,9 @@ function cbPrepaymentState_(token, relation) {
     let r = {};
     try { r = cbCall_(token, 'get', '/receipts/' + id); } catch (e) { continue; }
     if (r.status === 'DONE' && !r.is_return && r.type !== 'RETURN')
-      return { done: true, receipt: r, relationId: info.relation_id, paid: Number(info.paid_sum) || 0, text: 'аванс DONE' };
+      return { done: true, receipt: r, relationId: info.relation_id, infoId: info.id, paid: Number(info.paid_sum) || 0, text: 'аванс DONE' };
   }
-  return { done: false, text: 'фіскального чека аванса немає (статус ' + (info.pre_payment_status || '?') + ')' };
+  return { done: false, infoId: info.id, relationId: info.relation_id, text: 'фіскального чека аванса немає (статус ' + (info.pre_payment_status || '?') + ')' };
 }
 
 function cbCall_(token, method, path, body) {
